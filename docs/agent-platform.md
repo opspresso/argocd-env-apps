@@ -81,6 +81,8 @@ Studio·Memory·Knowledge의 모델 역할과 검색 점수·시간 제한·언�
 관리자가 AgentOps 콘솔 **설정 › 서비스**에서 저장하며 GitOps는 렌더하지 않습니다. 저장값이 없으면 서비스의 기본값을 씁니다
 ([모델 기본값](model-defaults.md#설정-원천과-우선순위)). 모델을 바꾸기 전에 Models에서 그 선택을 활성화합니다.
 Embedding 모델이나 차원을 바꾸면 기존 embedding을 다시 생성합니다.
+Forge의 작업 공간 보존 기간(일시 정지 후 종료, 종료 후 체크포인트 삭제, 종료 후 영구 삭제)도 Forge DB의 설정입니다.
+관리자가 **설정 › Agent Forge › 보존 기간**에서 바꾸며 GitOps는 렌더하지 않습니다.
 
 Knowledge의 전사·회의록 모델은 작업을 요청하는 쪽(Studio 등)이 작업마다 모델 ID로 고릅니다.
 Knowledge 설정의 오디오 처리 옵션(`AUDIO_PROCESSING_OPTIONS`)은 그 모델의 처리 옵션만 정하며 모델을 선택하지 않습니다.
