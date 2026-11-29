@@ -34,12 +34,8 @@ app:
       FORGE_SANDBOX_PROVIDER: kubernetes
       FORGE_KUBE_IMAGE_PULL_SECRET: ecr-registry
       FORGE_KUBE_NODE_POOL: 'workspaces'
-      # Workspace retention (agent-forge docs/CONTRACT.md): close a workspace suspended for 14 days,
-      # delete its checkpoint 14 days after it closed and delete the workspace with its runs 30 days
-      # after it closed. Closing and deletion cannot be undone.
-      FORGE_SUSPENDED_WORKSPACE_RETENTION_DAYS: '14'
-      FORGE_CLOSED_CHECKPOINT_RETENTION_DAYS: '14'
-      FORGE_CLOSED_WORKSPACE_RETENTION_DAYS: '30'
+      # Workspace retention is a Forge setting: an administrator changes it in the console
+      # (Settings > Agent Forge > Retention), and Forge stores it in its database.
       # AgentOps Identity signs every token this service accepts (agent-platform docs/OIDC_IDENTITY.md).
       IDENTITY_ISSUER: https://agentops.agrt.dev/identity
       IDENTITY_URL: http://agentops-identity.agentops.svc.cluster.local:3000/identity
