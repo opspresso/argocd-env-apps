@@ -43,9 +43,8 @@ def test_identity_signs_in_through_dex_and_issues_every_client():
     assert config["AGENTOPS_ROLE"] == "identity"
     assert config["AUTH_BASE_URL"] == "https://agentops.agrt.dev"
     assert config["OIDC_ISSUER"] == "https://sso.demo.opsp.dev"
-    hosts = yaml.safe_load(config["GIT_HOSTS"])
-    assert {host["name"] for host in hosts} == {"github", "gitlab", "gitlab-demo", "gitea-demo"}
-    assert all(set(host) == {"name", "provider", "origin", "clientId"} for host in hosts)
+    # Sign-up domains and Git hosts are installation settings in Identity's database, never deployment values.
+    assert not {"IDENTITY_ENROLLMENT_DOMAINS", "GIT_HOSTS"} & set(config)
 
     secret = resource("agentops", "eks", "ExternalSecret", "agentops-identity-external")
     refs = {entry["secretKey"]: entry["remoteRef"]["key"] for entry in secret["spec"]["data"]}
@@ -53,6 +52,7 @@ def test_identity_signs_in_through_dex_and_issues_every_client():
         assert refs[f"IDENTITY_CLIENT_SECRET_{client.upper()}"] == f"/k8s/eks-demo/agentops-identity/client-secret-{client}"
     assert refs["OIDC_CLIENT_SECRET"] == "/k8s/eks-demo/agentops-identity/oidc-client-secret"
     assert refs["IDENTITY_ORGANIZATION_ID"] == "/k8s/eks-demo/agentops-identity/organization-id"
+    assert "GIT_HOST_SECRETS" not in refs
 
     deployment = resource("agentops", "eks", "Deployment", "agentops-identity")
     image = deployment["spec"]["template"]["spec"]["containers"][0]["image"]

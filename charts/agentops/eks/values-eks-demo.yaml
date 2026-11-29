@@ -26,9 +26,8 @@ app:
     data:
       PORT: '3000'
       STAGE: prod
-      # The console's name and copyright. The copyright is the Studio one, so the console and Studio screens match.
-      PRODUCT_NAME: AgentOps
-      PRODUCT_COPYRIGHT: "\u00a9 Clush. All rights reserved."
+      # The product name, copyright and account page are installation settings that administrators change in
+      # AgentOps Settings → Platform; they are stored in the database, not here.
       # One session read per request and an occasional preference write, each a few milliseconds; service calls never
       # hold a connection. Four per process keeps the shared PostgreSQL budget (tests/test_production_capacity.py).
       DATABASE_POOL_SIZE: '4'
@@ -165,11 +164,8 @@ app:
           # The platform Dex (argocd-env-addons charts/dex, client agentops-identity) in front of LLDAP. Dex passes
           # name, email and groups; sub is the stable subject and email the person's address.
           OIDC_ISSUER: https://sso.demo.opsp.dev
-
-          # Git hosts people connect in Profile > Git accounts; Studio, Forge and Runway take user tokens from Identity.
-          # Each OAuth application's redirect URI is https://<agentops.hostname>/api/git/callback. The client secret of
-          # a host is the key <name> of the JSON in /k8s/<cluster>/agentops-identity/git-host-secrets.
-          GIT_HOSTS: "[{\"clientId\": \"Ov23liWo0mJ9kFk43v9N\", \"name\": \"github\", \"origin\": \"https://github.com\", \"provider\": \"github\"}, {\"clientId\": \"2ecdaea4aa0015547c53779a63d5419b3d09a5adb3d80e760d282f84afb9aef4\", \"name\": \"gitlab\", \"origin\": \"https://gitlab.com\", \"provider\": \"gitlab\"}, {\"clientId\": \"agent-studio-git\", \"name\": \"gitlab-demo\", \"origin\": \"https://gitlab.demo.opsp.dev\", \"provider\": \"gitlab\"}, {\"clientId\": \"f7f13c8a-a268-46a2-830a-3b5d820bdbc0\", \"name\": \"gitea-demo\", \"origin\": \"https://gitea.demo.opsp.dev\", \"provider\": \"gitea\"}]"
+          # Sign-up domains and Git hosts (with their OAuth client secrets) are installation settings that
+          # administrators change in AgentOps Settings → Platform; Identity stores them in its database.
       externalSecrets:
         enabled: true
         refreshInterval: 1h
@@ -191,8 +187,6 @@ app:
           name: OIDC_CLIENT_ID
         - key: /k8s/eks-demo/agentops-identity/oidc-client-secret
           name: OIDC_CLIENT_SECRET
-        - key: /k8s/eks-demo/agentops-identity/git-host-secrets
-          name: GIT_HOST_SECRETS
 
         - key: /k8s/eks-demo/agentops-identity/client-secret-console
           name: IDENTITY_CLIENT_SECRET_CONSOLE

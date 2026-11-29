@@ -45,19 +45,19 @@ Identity는 OIDC 제공자 하나(플랫폼 Dex)로만 로그인합니다. Googl
 | `OIDC_ISSUER` | `agentops.identity.oidc_issuer`. eks-demo는 `https://sso.demo.opsp.dev`(LLDAP 앞의 Dex) |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Dex client `agentops-identity`. `/k8s/<cluster>/agentops-identity/oidc-client-id`, `oidc-client-secret` |
 | callback | `https://<agentops.hostname>/api/auth/callback`. Dex client의 redirect URI와 같습니다 |
-| `ADMIN_EMAILS` | `/k8s/<cluster>/agentops-identity/admin-emails`. 관리자 이메일의 쉼표 구분 목록 |
-| `IDENTITY_ENROLLMENT_DOMAINS` | `agentops.identity.enrollment_domains`. 목록이 비어 있으면 렌더하지 않습니다. eks-demo는 `[]` |
+| `ADMIN_EMAILS` | `/k8s/<cluster>/agentops-identity/admin-emails`. 기본 관리자 이메일의 쉼표 구분 목록 |
 
-Identity는 첫 로그인에서 이메일이 `ADMIN_EMAILS`에 있거나 이메일 도메인이 `enrollment_domains`에 있을 때만
-사람을 만듭니다. 둘 다 아니면 그 계정은 등록되지 않습니다.
+Identity는 첫 로그인에서 이메일이 `ADMIN_EMAILS`에 있거나 이메일 도메인이 가입 도메인에 있을 때만 사람을 만듭니다.
+둘 다 아니면 그 계정은 등록되지 않습니다. 가입 도메인은 배포 값이 아닙니다. 관리자가 AgentOps **설정 → 플랫폼 → 가입**에서 정하고
+Identity가 DB에 저장합니다. 제품 이름·저작권·계정 페이지 주소도 같은 방식으로 **설정 → 플랫폼 → 콘솔**에서 정합니다.
 
 `gen_values.py`는 렌더 전에 다음을 검사합니다.
 
-- `validate_agentops_identity`: `oidc_issuer`는 `https://` URL, `import`는 `off`·`count`·`apply` 중 하나,
-  `enrollment_domains`는 도메인 문자열 목록이어야 합니다.
+- `validate_agentops_identity`: `oidc_issuer`는 `https://` URL, `import`는 `off`·`count`·`apply` 중 하나여야 합니다.
+  `agentops.identity.enrollment_domains`와 `agentops.git_hosts`는 거부합니다. 이 값은 AgentOps 설정에서 관리합니다.
 - `validate_agent_oidc`: `agent_studio`, `agent_memory`, `agent_knowledge`, `agent_forge`, `agent_models`,
   `agent_runway`의 `oidc`, `google_sign_in`, `password_sign_in`, `sign_in_domains`, `git_hosts`를 거부합니다.
-  로그인과 Git 호스트는 `agentops.identity`와 `agentops.git_hosts`에서만 선언합니다.
+  로그인은 `agentops.identity`에서 선언하고, Git 호스트는 AgentOps 설정에서 추가합니다.
 
 템플릿은 각 서비스에 다음 값을 고정으로 렌더합니다. 서비스에는 `OIDC_*` 설정이 없습니다.
 
@@ -107,29 +107,17 @@ Forge의 `agent_forge.model_roles`는 ConfigMap의 `FORGE_MODEL_CHANNELS`로 렌
 
 ### Git 호스트
 
-`agentops.git_hosts`는 사람이 콘솔 **프로필 → Git 계정**에서 연결할 Git 호스트를 선언합니다.
-Identity가 이 목록을 `GIT_HOSTS`로 읽고 Git 연결을 저장합니다. Studio·Forge·Runway는 Identity에서 사용자의 Git token을
-받습니다. 세 서비스에는 Git 호스트 설정이나 OAuth credential이 없습니다.
+Git 호스트는 사람이 콘솔 **프로필 → Git 계정**에서 연결하는 GitHub·GitLab·Gitea입니다. 배포 값이 아닙니다.
+관리자가 AgentOps **설정 → 플랫폼 → Git 호스트**에서 추가·변경·삭제하고, Identity가 DB에 저장합니다(client secret은 암호화).
+Studio·Forge·Runway는 Identity에서 사용자의 Git token을 받습니다. 세 서비스에는 Git 호스트 설정이나 OAuth credential이 없습니다.
 계약(필드 규칙, provider별 scope)은 agent-platform `docs/GIT_CONNECTIONS.md`를 따릅니다.
 
-```yaml
-agentops:
-  git_hosts:
-    - name: github              # GIT_HOST_SECRETS의 key와 같습니다.
-      provider: github          # github, gitlab 또는 gitea
-      origin: https://github.com
-      clientId: <OAuth application의 client ID>
-```
-
 1. Git 호스트마다 OAuth application을 등록합니다. redirect URI는 `https://<agentops.hostname>/api/git/callback`입니다.
-   콘솔이 이 경로를 Identity로 중계합니다.
+   **설정 → 플랫폼 → Git 호스트** 화면이 이 주소를 복사 버튼과 함께 보여 줍니다.
    GitLab application은 scope `api`, `read_repository`, `write_repository`를 허용합니다.
    Gitea application은 scope를 따로 정하지 않습니다. **비공개 클라이언트**를 끄면 client secret 없이 PKCE로 동작합니다.
-2. client secret을 `/k8s/<cluster>/agentops-identity/git-host-secrets` Secrets Manager 시크릿에 JSON 객체 하나로 저장합니다.
-   key는 호스트 `name`, 값은 그 application의 client secret입니다. key가 없는 GitLab·Gitea 호스트는 public client입니다.
-   `github` 호스트에는 secret이 있어야 합니다. Identity ExternalSecret은 이 경로를 항상 읽으므로 Git 호스트가 없어도
-   시크릿을 만듭니다(빈 객체 `{}`).
-3. `agentops.git_hosts`를 바꿔 배포합니다. Identity가 새 `GIT_HOSTS`로 다시 시작합니다.
+2. **설정 → 플랫폼 → Git 호스트 추가**에서 이름·종류·주소·client ID·client secret을 넣고 저장합니다.
+   GitHub 호스트에는 secret이 있어야 합니다. 저장하면 다음 요청부터 모든 Identity replica에 반영되고 재배포는 필요 없습니다.
 
 기존 DB는 새 image의 데이터 보존 전환 도구로 현재 schema로 바꿉니다. 도구는 정해진 시작 schema만 받습니다.
 
@@ -220,7 +208,6 @@ DB URL이 기존 비밀번호와 모순되면 쓰기 전에 중단합니다. 다
 
 - `agent-studio/plugins-repo-token`
 - `agentops-identity/admin-emails`
-- `agentops-identity/git-host-secrets`
 
 Dex client 값(`agentops-identity/oidc-client-id`, `oidc-client-secret`)은 argocd-env-addons `install/eks/secrets.sh`가 만듭니다.
 Secret 환경변수를 변경한 뒤에는 소비자 Deployment를 새 설정으로 rollout해야 합니다.
@@ -241,8 +228,7 @@ Secret 환경변수를 변경한 뒤에는 소비자 Deployment를 새 설정으
 | `agentops-identity/organization-id` | Identity(`IDENTITY_ORGANIZATION_ID`) | bootstrap. UUID이며 첫 로그인 뒤 바꾸지 않는다 |
 | `agentops-identity/client-secret-<client>` | Identity, 해당 client(`console`은 콘솔). `client-secret-models`는 Identity만 읽는다 | bootstrap |
 | `agentops-identity/oidc-client-id`, `oidc-client-secret` | Identity. Dex는 `oidc-client-secret`을 읽는다 | argocd-env-addons `install/eks/secrets.sh` |
-| `agentops-identity/admin-emails` | Identity(`ADMIN_EMAILS`) | 관리자 이메일의 쉼표 구분 목록 |
-| `agentops-identity/git-host-secrets` | Identity(`GIT_HOST_SECRETS`) | 각 Git 호스트에 OAuth application 등록 후. 호스트가 없으면 `{}` |
+| `agentops-identity/admin-emails` | Identity(`ADMIN_EMAILS`) | 기본 관리자 이메일의 쉼표 구분 목록 |
 | `agent-runway/metrics-bearer-token` | Runway와 수집기 | bootstrap(`agent_runway`가 있는 클러스터) |
 | `agent-runway/pool-admin-password`, `pool-database-url` | Runway, 풀 bootstrap Job | bootstrap. URL은 비밀번호에서 만든다 |
 | `delivery-pool/postgres-password` | 풀 PostgreSQL superuser(bootstrap Job 전용) | bootstrap |
@@ -251,7 +237,7 @@ Memory·Knowledge 조직 ID는 설정하지 않습니다. Studio가 각 서비�
 요청 header와 확인 주기는 [Studio 서비스 연결 계약](https://github.com/opspresso/agent-studio/blob/main/docs/design/agent-services.md#연결-설정)을 따릅니다.
 Forge는 조직 ID를 설정으로 읽지 않습니다. Forge는 Identity 토큰의 조직(`agentops-identity/organization-id`)으로 행을 찾습니다.
 ExternalSecret은 참조한 경로가 하나라도 없으면 Secret을 갱신하지 않습니다. 새 경로를 먼저 준비합니다.
-Identity의 ExternalSecret은 `agentops.git_hosts`·`agentops.identity.import` 값과 관계없이 위 `agentops-identity/` 경로를
+Identity의 ExternalSecret은 `agentops.identity.import` 값과 관계없이 위 `agentops-identity/` 경로를
 모두 읽습니다. 배포 전에 모두 만듭니다.
 ClusterSecretStore `secrets-manager`는 허용한 namespace(`argocd-env-addons`의 `charts/external-secrets` `namespaceRegexes`)만 씁니다.
 새 서비스 namespace는 chart를 배포하기 전에 이 목록에 추가합니다. 없으면 ExternalSecret이 `denied by spec.condition`으로 실패하고
@@ -321,22 +307,22 @@ AgentOps 콘솔(Deployment `agentops`)과 Identity(Deployment `agentops-identity
    ```bash
    python3 scripts/bootstrap_agent_platform.py --cluster eks-demo --apply
    ```
-   사람이 정하는 두 값을 만듭니다. `git-host-secrets`는 [Git 호스트](#git-호스트)의 JSON 객체를 파일로 전달합니다.
+   사람이 정하는 값인 기본 관리자 목록을 만듭니다.
    ```bash
    aws secretsmanager create-secret --name /k8s/eks-demo/agentops-identity/admin-emails \
      --secret-string 'admin@example.com,ops@example.com'
-   aws secretsmanager create-secret --name /k8s/eks-demo/agentops-identity/git-host-secrets \
-     --secret-string file://git-host-secrets.json
    ```
    `agentops` namespace가 `secrets-manager` 허용 목록에 있는지 확인합니다([인증과 Secret 준비](#인증과-secret-준비)).
-3. **배포**: `env/<cluster>.yaml`에 `agentops.identity`(`oidc_issuer`, `enrollment_domains`, `import: 'off'`)와
-   `agentops.git_hosts`를 선언합니다. AgentOps release image를 게시하고 `agentops-eks-demo`가 `Synced/Healthy`인지 확인합니다.
+3. **배포**: `env/<cluster>.yaml`에 `agentops.identity`(`oidc_issuer`, `import: 'off'`)를 선언합니다.
+   AgentOps release image를 게시하고 `agentops-eks-demo`가 `Synced/Healthy`인지 확인합니다.
    ```bash
    kubectl -n agentops rollout status deploy/agentops
    kubectl -n agentops rollout status deploy/agentops-identity
    ```
 4. **확인**: `https://agentops.agrt.dev/api/health`가 200이고, `ADMIN_EMAILS`의 계정으로 로그인하면 홈이 열리며,
    로그아웃하면 `/signed-out`으로 돌아옵니다.
+5. **설치 설정**: 기본 관리자로 로그인해 **설정**의 "시작하기"에 남은 단계를 마칩니다(모델 공급자, 모델, Studio 기본 모델,
+   가입 도메인, Git 호스트, 첫 Agent). 각 단계는 그 일을 하는 화면을 엽니다.
 
 AgentOps는 지금 각 서비스를 공개 host로 부릅니다. Studio·Memory·Knowledge가 공개 host만 허용하기
 때문입니다. 서비스가 AgentOps 전환 단계에 들어가면 그 서비스의 허용 host와 NetworkPolicy에 내부 주소와 `agentops` namespace를

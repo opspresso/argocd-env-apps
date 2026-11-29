@@ -32,9 +32,11 @@ def validate_agentops_identity(context):
         raise ValueError("agentops.identity.oidc_issuer must be an https URL")
     if identity.get("import", "off") not in {"off", "count", "apply"}:
         raise ValueError("agentops.identity.import must be off, count or apply")
-    domains = identity.get("enrollment_domains", [])
-    if not isinstance(domains, list) or not all(isinstance(domain, str) and domain for domain in domains):
-        raise ValueError("agentops.identity.enrollment_domains must be a list of domains")
+    # Administrators change these in AgentOps Settings; a value here would never be read.
+    if "enrollment_domains" in identity:
+        raise ValueError("agentops.identity.enrollment_domains is not supported; administrators set sign-up domains in AgentOps Settings")
+    if "git_hosts" in settings:
+        raise ValueError("agentops.git_hosts is not supported; administrators add Git hosts in AgentOps Settings")
 
 
 def validate_agent_oidc(context):
@@ -44,7 +46,7 @@ def validate_agent_oidc(context):
         if isinstance(settings, dict):
             for key in ("oidc", "google_sign_in", "password_sign_in", "sign_in_domains", "git_hosts"):
                 if key in settings:
-                    raise ValueError(f"agent_{service}.{key} is not supported; sign-in and Git hosts are agentops.identity and agentops.git_hosts")
+                    raise ValueError(f"agent_{service}.{key} is not supported; sign-in is agentops.identity and Git hosts are AgentOps Settings")
 
 
 def gen_repos(args):
