@@ -45,29 +45,11 @@ app:
       S3_REGION: {{aws_region}}
       S3_BUCKET_NAME: agent-knowledge-static
       S3_FORCE_PATH_STYLE: 'false'
-      # Providers, credentials, wire IDs and prices belong to Agent Models.
-      # agent_knowledge.models names the selection for each role; a Settings override takes precedence.
+      # Agent Models owns providers, credentials, wire IDs and prices. Model roles, scores, audio processing options,
+      # enrichment concurrency and AI limits are Knowledge settings that administrators change in the AgentOps console.
       MODELS_URL: http://agent-models.agent-models.svc.cluster.local:3000
-      EMBEDDING_MIN_SCORE: '0.2'
-      RERANKER_TIMEOUT_MS: '5000'
-      RERANKER_MIN_SCORE: '0.05'
-{%- set models = agent_knowledge.models | default({}) %}
-{%- for key, name in [('embedding', 'EMBEDDING_MODEL'), ('reranker', 'RERANKER_MODEL'), ('extraction', 'EXTRACTION_MODEL'), ('verification', 'VERIFICATION_MODEL')] if models[key] is defined %}
-      {{name}}: {{models[key] | tojson}}
-{%- endfor %}
-{%- set audio = [] %}
-{%- if models.transcription is defined %}{% set _ = audio.append({'id': models.transcription, 'kind': 'transcription'}) %}{% endif %}
-{%- if models.summary is defined %}{% set _ = audio.append({'id': models.summary, 'kind': 'summary'}) %}{% endif %}
-{%- if audio %}
-      # Processing defaults for the audio models a caller may request; selection is per job.
-      AUDIO_PROCESSING_OPTIONS: {{audio | tojson | tojson}}
-{%- endif %}
       DOCUMENT_WORKER_ENABLED: 'false'
       AUDIO_WORKER_ENABLED: 'false'
-      KNOWLEDGE_ENRICHMENT_CONCURRENCY: '4'
-      # Every replica uses the same PostgreSQL admission policy.
-      AI_PROVIDER_MAX_CONCURRENCY: '8'
-      AI_BATCH_MAX_CONCURRENCY: '4'
   routing:
     hosts:
     - {{agent_knowledge.hostname}}

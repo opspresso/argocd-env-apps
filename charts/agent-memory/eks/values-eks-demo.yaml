@@ -18,25 +18,9 @@ app:
       IDENTITY_ISSUER: https://agentops.agrt.dev/identity
       IDENTITY_URL: http://agentops-identity.agentops.svc.cluster.local:3000/identity
       AUTH_ALLOWED_HOSTS: 'memory.agrt.dev'
-      # Providers and credentials belong to Agent Models. agent_memory.models names the selection
-      # for each role; a Settings override takes precedence after a restart.
+      # Agent Models owns providers and credentials. Model roles, scores, timeouts, language, dreaming and AI limits
+      # are Memory settings that administrators change in the AgentOps console (agent-memory docs/OPERATIONS.md).
       MODELS_URL: http://agent-models.agent-models.svc.cluster.local:3000
-      EMBEDDING_MIN_SCORE: '0.2'
-      RERANKER_TIMEOUT_MS: '5000'
-      RERANKER_MIN_SCORE: '0.05'
-      DECISION_TIMEOUT_MS: '5000'
-      MEMORY_LANGUAGE: ko
-      DREAM_TIME_ZONE: Asia/Seoul
-      # One recall makes up to three model calls (embedding, rerank, judge). Past these limits recall silently
-      # falls back to keyword search. These values pass 24 concurrent recalls; see docs/production-capacity.md.
-      AI_PROVIDER_MAX_CONCURRENCY: '16'
-      AI_PROVIDER_REQUESTS_PER_MINUTE: '1800'
-      AI_ORGANIZATION_REQUESTS_PER_MINUTE: '3000'
-      AI_USER_REQUESTS_PER_MINUTE: '300'
-      EMBEDDING_MODEL: "openrouter/text-embedding-3-small"
-      RERANKER_MODEL: "openrouter/rerank-v3.5"
-      DECISION_MODEL: "openrouter/jev-1.14"
-      DREAM_MODEL: "openrouter/deepseek-v4.1-flash"
   routing:
     hosts:
     - memory.agrt.dev

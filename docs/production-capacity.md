@@ -115,7 +115,8 @@ rollout을 누적하지 않습니다. PostgreSQL `max_connections`·공유 메�
 ## Memory AI 요청 한도
 
 recall은 embedding·rerank·판단 모델을 호출한다. 한도를 넘으면 오류 대신 키워드 검색으로 낮춰 응답하고
-`AiRequestLimitExceededError` 경고를 남긴다. 그래서 기본값(동시성 8, 분당 600·600·90)은 recall 약 3.3회/s에서 품질을 낮춘다.
+`AiRequestLimitExceededError` 경고를 남긴다. 아래 값은 Memory의 기본값이며 eks-demo도 이 값을 쓴다.
+이 값은 Memory 설정이며 관리자가 콘솔 **설정 › Agent Memory › AI**에서 바꾼다.
 
 | 설정 | 값 | 근거 |
 | --- | ---: | --- |

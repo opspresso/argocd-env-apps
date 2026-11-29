@@ -77,25 +77,13 @@ Studio에는 브라우저용 `MODELS_PUBLIC_URL=https://<agent_models.hostname>`
 
 공급자 주소·API 키·wire ID·가격은 Models만 소유합니다. 소비 서비스에는 공급자 설정을 주입하지 않습니다.
 역할별 기본 모델, 선정 근거와 기존 설정 전환은 [모델 기본값](model-defaults.md)을 따릅니다.
-Studio의 `agent_studio.model_usage`는 `MODEL_USAGE_DEFAULTS`로 렌더합니다. 저장된 override가
-우선하며, Studio의 **배포 기본값 사용**으로 선언된 역할과 라우팅 정책을 배포 기본값에 연결합니다.
-Memory·Knowledge의 모델 역할은 `env/<cluster>.yaml`의 `agent_memory.models`, `agent_knowledge.models`에
-Models 선택 ID(`<provider>/<model>`)로 선언합니다. 선언하지 않은 역할은 렌더하지 않습니다.
-Models에서 해당 선택을 먼저 활성화합니다. 각 서비스 **설정**의 override가 env보다 우선하므로
-GitOps 값을 적용하려면 override를 reset합니다. Embedding 모델이나 차원을 바꾸면 기존 embedding을 다시 생성합니다.
-
-| 키 | Memory env | Knowledge env |
-| --- | --- | --- |
-| `embedding` | `EMBEDDING_MODEL` | `EMBEDDING_MODEL` |
-| `reranker` | `RERANKER_MODEL` | `RERANKER_MODEL` |
-| `decision` | `DECISION_MODEL` | - |
-| `dream` | `DREAM_MODEL`(Dreaming·세션 기억 추출) | - |
-| `extraction` | - | `EXTRACTION_MODEL`(검증 모델을 따로 두지 않으면 검증도 사용) |
-| `verification` | - | `VERIFICATION_MODEL`(원문과 추출 결과를 별도 모델로 검증) |
-| `transcription`, `summary` | - | `AUDIO_PROCESSING_OPTIONS`의 기본 처리 옵션 항목 |
+Studio·Memory·Knowledge의 모델 역할과 검색 점수·시간 제한·언어·AI 요청 한도 같은 운영 값은 각 서비스의 설정입니다.
+관리자가 AgentOps 콘솔 **설정 › 서비스**에서 저장하며 GitOps는 렌더하지 않습니다. 저장값이 없으면 서비스의 기본값을 씁니다
+([모델 기본값](model-defaults.md#설정-원천과-우선순위)). 모델을 바꾸기 전에 Models에서 그 선택을 활성화합니다.
+Embedding 모델이나 차원을 바꾸면 기존 embedding을 다시 생성합니다.
 
 Knowledge의 전사·회의록 모델은 작업을 요청하는 쪽(Studio 등)이 작업마다 모델 ID로 고릅니다.
-`AUDIO_PROCESSING_OPTIONS`는 그 모델의 처리 옵션만 정하며 모델을 선택하지 않습니다.
+Knowledge 설정의 오디오 처리 옵션(`AUDIO_PROCESSING_OPTIONS`)은 그 모델의 처리 옵션만 정하며 모델을 선택하지 않습니다.
 
 Forge의 `agent_forge.model_roles`는 ConfigMap의 `FORGE_MODEL_CHANNELS`로 렌더합니다.
 선택 ID와 실행 한도는 비밀값이 아니므로 Git에서 관리합니다. Forge를 배포하는 env는 이 블록을 반드시 선언합니다.
@@ -206,7 +194,6 @@ Runway 풀 비밀번호(`agent_runway`가 있는 클러스터)와 다음 값은 
 
 DB URL이 기존 비밀번호와 모순되면 쓰기 전에 중단합니다. 다음 값은 생성하지 않고 준비할 경로만 출력합니다.
 
-- `agent-studio/plugins-repo-token`
 - `agentops-identity/admin-emails`
 
 Dex client 값(`agentops-identity/oidc-client-id`, `oidc-client-secret`)은 argocd-env-addons `install/eks/secrets.sh`가 만듭니다.
@@ -218,7 +205,6 @@ Secret 환경변수를 변경한 뒤에는 소비자 Deployment를 새 설정으
 | `agent-<service>/metrics-bearer-token` | Studio·Memory·Knowledge·Forge와 수집기 | bootstrap |
 | `agent-studio/aes-encryption-key` | Studio, Identity 가져오기 Job(`STUDIO_AES_ENCRYPTION_KEY`) | bootstrap |
 | `agent-studio/schedule-scan-token` | Studio web·ticker | bootstrap |
-| `agent-studio/plugins-repo-token` | Studio | `PLUGINS_REPO` 저장소에 접근할 GitHub token |
 | `agent-memory/auth-secret` | Memory | bootstrap |
 | `agent-models/auth-secret`, `aes-encryption-key` | Models | bootstrap |
 | `agent-knowledge/auth-secret` | Knowledge web·worker | bootstrap |

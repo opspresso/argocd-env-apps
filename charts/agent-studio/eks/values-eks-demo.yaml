@@ -12,7 +12,6 @@ app:
     data:
       STAGE: 'prod'
       DATABASE_POOL_SIZE: '4'
-      SERVICE_NAME: 'Agent Studio'
       AWS_REGION: ap-northeast-2
       # AgentOps Identity signs every token Studio accepts and holds people, teams and Git connections
       # (agent-platform docs/OIDC_IDENTITY.md). Sign-in, admins and Git hosts are Identity settings (charts/agentops).
@@ -21,30 +20,19 @@ app:
       # Studio's public origin: the Agent API base, webhook addresses and MCP OAuth client metadata.
       PUBLIC_BASE_URL: https://studio.agrt.dev
       S3_BUCKET_NAME: agent-studio-static
-      ARTIFACT_ACCESS_MODE: proxied
       CATALOG_ENABLED: 'true'
-      SLACK_LOADING_INDICATOR: ':loading:'
       EMBEDDING_DIM: native
-      CATALOG_MIN_SCORE: '0.2'
-      RERANKER_MIN_SCORE: '0.05'
-      UNKNOWN_MODEL_POLICY: allow
       # Agent Models owns provider connections, credentials, selections and usage.
       MODELS_URL: http://agent-models.agent-models.svc.cluster.local:3000
       MODELS_PUBLIC_URL: https://models.agrt.dev
-      MODEL_USAGE_DEFAULTS: "{\"decisionModel\": \"openrouter/jev-1.14\", \"defaultModel\": \"openrouter/deepseek-v4.1-flash\", \"embeddingModel\": \"openrouter/text-embedding-3-small\", \"modelRouting\": {\"localOnly\": false, \"maxCallCostUsd\": 0, \"maxCalls\": 0, \"maxRunCostUsd\": 0, \"minOutputChars\": 1, \"policies\": {}, \"tiers\": {\"coding\": \"openrouter/deepseek-v4.1-flash\", \"fast\": \"openrouter/gpt-6-luna\", \"general\": \"openrouter/deepseek-v4.1-flash\", \"reasoning\": \"openrouter/glm-5.3\", \"vision\": \"openrouter/deepseek-v4.1-flash\"}}, \"rerankerModel\": \"openrouter/rerank-v3.5\"}"
       # The AgentOps console that serves Studio's screens; production Studio refuses to boot without it.
       CONSOLE_BASE_URL: https://agentops.agrt.dev
       MAX_RUN_DURATION_MS: '600000'
-      MAX_CONCURRENT_RUNS_PER_ACTOR: '0'
-      MEMBER_TIER_DEFAULTS: "[{\"id\": \"admin\", \"monthlyCostCapUsd\": null}, {\"id\": \"super\", \"monthlyCostCapUsd\": 50}, {\"id\": \"member\", \"monthlyCostCapUsd\": 5}, {\"id\": \"guest\", \"monthlyCostCapUsd\": 0}]"
-      CAPABILITY_VISIBILITY_DEFAULTS: "{\"plugins\": [], \"skills\": [], \"tools\": [\"gmail\", \"google-calendar\", \"google-docs\", \"google-drive\", \"google-sheets\", \"google-slides\", \"slack\"]}"
       MCP_INTERNAL_HOST_SUFFIXES: agent-mcps.svc.cluster.local,agent-memory.svc.cluster.local,agent-knowledge.svc.cluster.local,agent-forge.svc.cluster.local,agent-runway.svc.cluster.local
       FORGE_URL: http://agent-forge.agent-forge.svc.cluster.local:3000
       MEMORY_URL: http://agent-memory.agent-memory.svc.cluster.local:3000
       KNOWLEDGE_URL: http://agent-knowledge.agent-knowledge.svc.cluster.local:3000
       RUNWAY_URL: http://agent-runway.agent-runway.svc.cluster.local:3000
-      PLUGINS_REPO: opspresso/agent-plugins
-      PLUGINS_REPO_BRANCH: main
       # PR review reaches GitHub with the caller's GitHub MCP grant.
       GITHUB_API_URL: https://api.github.com
       GITHUB_WEB_URL: https://github.com
@@ -104,8 +92,6 @@ app:
       name: IDENTITY_CLIENT_SECRET
     - key: /k8s/eks-demo/agent-studio/aes-encryption-key
       name: AES_ENCRYPTION_KEY
-    - key: /k8s/eks-demo/agent-studio/plugins-repo-token
-      name: PLUGINS_REPO_TOKEN
     - key: /k8s/eks-demo/agent-studio/schedule-scan-token
       name: SCHEDULE_SCAN_TOKEN
     - key: /k8s/eks-demo/agent-platform/database-url

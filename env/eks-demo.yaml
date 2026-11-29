@@ -52,42 +52,9 @@ delivery_pool:
 
 # Agent Studio
 agent_studio:
-  # 0 disables the per-actor run limit; model admission and member budgets still apply.
-  max_concurrent_runs_per_actor: 0
-  member_tier_defaults:
-    - {id: admin, monthlyCostCapUsd: null}
-    - {id: super, monthlyCostCapUsd: 50}
-    - {id: member, monthlyCostCapUsd: 5}
-    - {id: guest, monthlyCostCapUsd: 0}
-  capability_visibility_defaults:
-    plugins: []
-    skills: []
-    tools: [gmail, google-calendar, google-docs, google-drive, google-sheets, google-slides, slack]
-  service:
-    name: Agent Studio
-    copyright: © Clush. All rights reserved.
   hostname: studio.agrt.dev
   allowed_hosts:
   - studio.agrt.dev
-  # Central selection IDs; Studio's saved overrides take precedence until reset in Settings.
-  model_usage:
-    defaultModel: openrouter/deepseek-v4.1-flash
-    decisionModel: openrouter/jev-1.14
-    embeddingModel: openrouter/text-embedding-3-small
-    rerankerModel: openrouter/rerank-v3.5
-    modelRouting:
-      tiers:
-        fast: openrouter/gpt-6-luna
-        general: openrouter/deepseek-v4.1-flash
-        coding: openrouter/deepseek-v4.1-flash
-        reasoning: openrouter/glm-5.3
-        vision: openrouter/deepseek-v4.1-flash
-      policies: {}
-      localOnly: false
-      maxCallCostUsd: 0
-      maxRunCostUsd: 0
-      maxCalls: 0
-      minOutputChars: 1
 workspace_max_pods: 32
 workspace_memory_mb: 2048
 workspace_disk_mb: 2048
@@ -98,22 +65,9 @@ agent_memory:
   hostname: memory.agrt.dev
   allowed_hosts:
   - memory.agrt.dev
-  # Agent Models selection IDs (<provider>/<model>) enabled in this installation.
-  models:
-    embedding: openrouter/text-embedding-3-small
-    reranker: openrouter/rerank-v3.5
-    decision: openrouter/jev-1.14
-    dream: openrouter/deepseek-v4.1-flash
 
 agent_knowledge:
   hostname: knowledge.agrt.dev
-  models:
-    embedding: openrouter/text-embedding-3-small
-    reranker: openrouter/rerank-v3.5
-    extraction: openrouter/gpt-6-luna
-    verification: openrouter/deepseek-v4.1-flash
-    transcription: openrouter/mai-transcribe-2
-    summary: openrouter/deepseek-v4.1-flash
 
 agent_forge:
   hostname: forge.agrt.dev
