@@ -47,9 +47,10 @@ CONTINUITY = (
 # Studio parameters that come from the plugins repository, never generated.
 STUDIO_PROVIDED = ("plugins-repo-token",)
 
-# Identity parameters that people decide or that come from the Git hosts' OAuth applications. argocd-env-addons
-# install/eks/secrets.sh creates the Dex client (agentops-identity/oidc-client-id and oidc-client-secret).
-IDENTITY_PROVIDED = ("admin-emails", "git-host-secrets")
+# Identity parameters that people decide. argocd-env-addons install/eks/secrets.sh creates the Dex client
+# (agentops-identity/oidc-client-id and oidc-client-secret). Git hosts and their client secrets are installation
+# settings that administrators add in AgentOps Settings.
+IDENTITY_PROVIDED = ("admin-emails",)
 
 
 # rovr parameters that come from the GitHub App and model providers, never generated.
@@ -147,7 +148,7 @@ def bootstrap(cluster, region, apply=False, copy_from=None, delivery=False, rovr
     print(f"{len(existing)} existing, {len(missing)} {'created' if apply else 'missing'} parameters")
     print("Prepare from the plugins repository: "
           + ", ".join(f"{prefix}/agent-studio/{name}" for name in STUDIO_PROVIDED))
-    print("Prepare the Identity admins and the Git hosts' OAuth client secrets (agentops.git_hosts): "
+    print("Prepare the Identity bootstrap administrators: "
           + ", ".join(f"{prefix}/agentops-identity/{name}" for name in IDENTITY_PROVIDED))
     if rovr:
         print("Prepare from the rovr GitHub App and model providers: "

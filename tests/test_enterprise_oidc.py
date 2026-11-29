@@ -54,7 +54,7 @@ def test_forge_seals_git_delegation_with_its_own_secret(platform):
 def test_service_sign_in_settings_are_rejected_before_generation(service, key, value):
     context = env()
     context[f"agent_{service}"][key] = value
-    with pytest.raises(ValueError, match="agentops.identity"):
+    with pytest.raises(ValueError, match="agentops.identity|AgentOps Settings"):
         validate_agent_oidc(context)
 
 
@@ -62,12 +62,22 @@ def test_service_sign_in_settings_are_rejected_before_generation(service, key, v
     ({"oidc_issuer": "http://sso.example.test"}, "https URL"),
     ({"import": False}, "off, count or apply"),
     ({"import": "copy"}, "off, count or apply"),
-    ({"enrollment_domains": "example.test"}, "list of domains"),
+    ({"enrollment_domains": ["example.test"]}, "AgentOps Settings"),
 ])
 def test_invalid_identity_settings_are_rejected_before_generation(change, message):
     context = env()
     context["agentops"]["identity"].update(change)
     with pytest.raises(ValueError, match=message):
+        validate_agentops_identity(context)
+
+
+@pytest.mark.parametrize("with_identity", [True, False])
+def test_git_hosts_are_rejected_before_generation(with_identity):
+    context = env()
+    context["agentops"]["git_hosts"] = []
+    if not with_identity:
+        del context["agentops"]["identity"]
+    with pytest.raises(ValueError, match="AgentOps Settings"):
         validate_agentops_identity(context)
 
 
