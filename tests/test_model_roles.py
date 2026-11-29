@@ -7,36 +7,29 @@ import yaml
 
 from test_agent_platform import ROOT, resource
 
-ROLE_ENV = {
-    "agent-memory": {"embedding": "EMBEDDING_MODEL", "reranker": "RERANKER_MODEL",
-                     "decision": "DECISION_MODEL", "dream": "DREAM_MODEL"},
-    "agent-knowledge": {"embedding": "EMBEDDING_MODEL", "reranker": "RERANKER_MODEL",
-                     "extraction": "EXTRACTION_MODEL", "verification": "VERIFICATION_MODEL"},
+# Service settings administrators change in the AgentOps console. Each service keeps them in its own settings row and
+# adopts a set variable once at boot, so GitOps no longer renders them.
+MANAGED = {
+    "agent-memory": ("EMBEDDING_MODEL", "EMBEDDING_MIN_SCORE", "RERANKER_MODEL", "RERANKER_TIMEOUT_MS", "RERANKER_MIN_SCORE",
+                     "DECISION_MODEL", "DECISION_TIMEOUT_MS", "MEMORY_LANGUAGE", "DREAM_MODEL", "DREAM_TIMEOUT_MS",
+                     "DREAM_SCHEDULE", "DREAM_TIME_ZONE", "DREAM_CONTINUOUS", "AI_PROVIDER_MAX_CONCURRENCY",
+                     "AI_PROVIDER_REQUESTS_PER_MINUTE", "AI_ORGANIZATION_REQUESTS_PER_MINUTE", "AI_USER_REQUESTS_PER_MINUTE"),
+    "agent-knowledge": ("EMBEDDING_MODEL", "EMBEDDING_MIN_SCORE", "RERANKER_MODEL", "RERANKER_TIMEOUT_MS", "RERANKER_MIN_SCORE",
+                        "EXTRACTION_MODEL", "VERIFICATION_MODEL", "KNOWLEDGE_EXTRACTION_LANGUAGE",
+                        "KNOWLEDGE_ENRICHMENT_CONCURRENCY", "AUDIO_PROCESSING_OPTIONS", "AI_PROVIDER_MAX_CONCURRENCY",
+                        "AI_PROVIDER_REQUESTS_PER_MINUTE", "AI_ORGANIZATION_REQUESTS_PER_MINUTE", "AI_USER_REQUESTS_PER_MINUTE",
+                        "AI_BATCH_MAX_CONCURRENCY", "AI_BATCH_REQUESTS_PER_MINUTE", "AI_BATCH_ORGANIZATION_REQUESTS_PER_MINUTE",
+                        "AI_BATCH_USER_REQUESTS_PER_MINUTE", "DOCUMENT_STORAGE_QUOTA_BYTES", "DOCUMENT_PENDING_QUOTA",
+                        "DOCUMENT_UPLOADS_PER_USER_PER_HOUR"),
 }
 
 
 @pytest.mark.parametrize("platform", ["eks"])
-@pytest.mark.parametrize("chart", sorted(ROLE_ENV))
-def test_declared_roles_reach_the_service_and_undeclared_roles_stay_unset(chart, platform):
-    env = yaml.safe_load((ROOT / "env" / f"{platform}-demo.yaml").read_text())
-    models = env[chart.replace("-", "_")].get("models", {})
+@pytest.mark.parametrize("chart", sorted(MANAGED))
+def test_service_settings_are_not_deployment_values(chart, platform):
     config = resource(chart, platform, "ConfigMap", chart)["data"]
-    for key, name in ROLE_ENV[chart].items():
-        assert config.get(name) == models.get(key)
-
-
-@pytest.mark.parametrize("platform", ["eks"])
-def test_knowledge_audio_options_match_its_strict_schema(platform):
-    env = yaml.safe_load((ROOT / "env" / f"{platform}-demo.yaml").read_text())
-    models = env["agent_knowledge"].get("models", {})
-    config = resource("agent-knowledge", platform, "ConfigMap", "agent-knowledge")["data"]
-    expected = [{"id": models[kind], "kind": kind} for kind in ("transcription", "summary") if kind in models]
-    if not expected:
-        assert "AUDIO_PROCESSING_OPTIONS" not in config
-        return
-    options = json.loads(config["AUDIO_PROCESSING_OPTIONS"])
-    assert options == expected
-    assert len({option["id"] for option in options}) == len(options)
+    assert not set(MANAGED[chart]) & set(config)
+    assert config["MODELS_URL"] == "http://agent-models.agent-models.svc.cluster.local:3000"
 
 
 # Studio settings an administrator changes in the AgentOps console. Studio keeps them in its settings row; a set

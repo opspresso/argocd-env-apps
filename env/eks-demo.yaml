@@ -65,22 +65,9 @@ agent_memory:
   hostname: memory.agrt.dev
   allowed_hosts:
   - memory.agrt.dev
-  # Agent Models selection IDs (<provider>/<model>) enabled in this installation.
-  models:
-    embedding: openrouter/text-embedding-3-small
-    reranker: openrouter/rerank-v3.5
-    decision: openrouter/jev-1.14
-    dream: openrouter/deepseek-v4.1-flash
 
 agent_knowledge:
   hostname: knowledge.agrt.dev
-  models:
-    embedding: openrouter/text-embedding-3-small
-    reranker: openrouter/rerank-v3.5
-    extraction: openrouter/gpt-6-luna
-    verification: openrouter/deepseek-v4.1-flash
-    transcription: openrouter/mai-transcribe-2
-    summary: openrouter/deepseek-v4.1-flash
 
 agent_forge:
   hostname: forge.agrt.dev

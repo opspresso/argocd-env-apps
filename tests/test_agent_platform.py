@@ -233,10 +233,11 @@ def test_new_service_maintenance_stops_only_its_processes(platform, chart, maint
 
 
 @pytest.mark.parametrize("platform", ["eks"])
-def test_knowledge_pool_preserves_provider_slots_and_cleanup_capacity(platform):
+def test_knowledge_pool_keeps_room_for_provider_slots(platform):
+    # AI concurrency is a Knowledge setting; each pod caps it at the admission pool size minus one
+    # (agent-knowledge src/infrastructure/ai/postgres-request-limiter.ts), so the pool needs one slot beyond a slot.
     config = resource("agent-knowledge", platform, "ConfigMap", "agent-knowledge")["data"]
-    assert int(config["DATABASE_ADMISSION_POOL_SIZE"]) >= int(config["AI_PROVIDER_MAX_CONCURRENCY"]) + 1
-    assert 0 < int(config["AI_BATCH_MAX_CONCURRENCY"]) < int(config["AI_PROVIDER_MAX_CONCURRENCY"])
+    assert 2 <= int(config["DATABASE_ADMISSION_POOL_SIZE"]) <= 129
 
 
 @pytest.mark.parametrize("platform", ["eks"])
