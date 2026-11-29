@@ -67,6 +67,32 @@ def test_services_reach_identity():
     assert {"agent-studio", "agent-models", "agent-memory", "agent-knowledge", "agent-forge", "agent-runway"} <= sources
 
 
+
+def test_schema_jobs_migrate_before_the_processes_verify():
+    docs = manifests_with("off")
+    for name in ("agentops", "agentops-identity"):
+        assert find(docs, "ConfigMap", name)["data"]["AGENTOPS_SCHEMA_MODE"] == "verify"
+    # The Jobs' Secret is a PreSync hook of an earlier wave, so the Jobs find it on a first install too.
+    secret = find(docs, "ExternalSecret", "agentops-migration")
+    assert secret["metadata"]["annotations"]["argocd.argoproj.io/hook"] == "PreSync"
+    assert int(secret["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"]) < 0
+    assert [(entry["secretKey"], entry["remoteRef"]["key"]) for entry in secret["spec"]["data"]] == [
+        ("DATABASE_URL", "/k8s/eks-demo/agent-platform/database-url")]
+    console = find(docs, "Deployment", "agentops")["spec"]["template"]["spec"]["containers"][0]["image"]
+    for name, script in (("agentops-schema-migrate", "scripts/migrate-db.ts"),
+                         ("agentops-identity-schema-migrate", "scripts/migrate-identity.ts")):
+        job = find(docs, "Job", name)
+        assert job["metadata"]["annotations"]["argocd.argoproj.io/hook"] == "PreSync"
+        assert "argocd.argoproj.io/sync-wave" not in job["metadata"]["annotations"]
+        assert job["spec"]["backoffLimit"] == 0
+        pod = job["spec"]["template"]
+        assert pod["metadata"]["labels"]["sidecar.istio.io/inject"] == "false"
+        container = pod["spec"]["containers"][0]
+        assert container["image"] == console
+        assert container["command"] == ["node", script]
+        assert [(env["name"], env["valueFrom"]["secretKeyRef"]) for env in container["env"]] == [
+            ("DATABASE_URL", {"name": "agentops-migration", "key": "DATABASE_URL"})]
+
 @pytest.mark.parametrize("mode,command", [
     ("count", ["node", "scripts/import-identity.ts"]),
     ("apply", ["node", "scripts/import-identity.ts", "--apply"]),
@@ -79,6 +105,7 @@ def test_import_runs_after_sync_in_the_chosen_mode(mode, command):
     assert container["command"] == command
     assert job["spec"]["backoffLimit"] == 0
     assert find(docs, "ExternalSecret", "agentops-identity-import")
+    assert find(docs, "Job", "agentops-schema-migrate") and find(docs, "ExternalSecret", "agentops-migration")
 
 
 def test_import_off_renders_no_job():

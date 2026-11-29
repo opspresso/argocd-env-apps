@@ -328,6 +328,26 @@ AgentOps는 지금 각 서비스를 공개 host로 부릅니다. Studio·Memory�
 때문입니다. 서비스가 AgentOps 전환 단계에 들어가면 그 서비스의 허용 host와 NetworkPolicy에 내부 주소와 `agentops` namespace를
 더하고, AgentOps의 `<SERVICE>_API_URL`을 내부 주소로 바꿉니다.
 
+### 스키마 변경
+
+콘솔과 Identity는 스키마를 바꾸지 않고 검사만 합니다(`AGENTOPS_SCHEMA_MODE=verify`). 스키마는 sync마다 PreSync hook Job 두 개가 바꿉니다.
+
+| Job | 명령 | 바꾸는 테이블 |
+| --- | --- | --- |
+| `agentops-schema-migrate` | `node scripts/migrate-db.ts` | 콘솔(`agentops_preference`, `agentops_setting`, 원장 `agentops_console_schema`) |
+| `agentops-identity-schema-migrate` | `node scripts/migrate-identity.ts` | Identity(`agentops_identity_*`, 원장 `agentops_identity_schema`) |
+
+- Job은 PreSync hook ExternalSecret `agentops-migration`(sync-wave -1)에서 `DATABASE_URL`을 읽습니다. 그래서 처음 설치할 때도 release의
+  Secret보다 먼저 마이그레이션이 실행됩니다.
+- 바꿀 것이 없으면 Job은 바로 끝납니다. 성공한 Job은 지워지고, 실패한 Job은 log를 읽을 수 있게 남습니다.
+- Job이 실패하면 sync가 실패하고 Deployment는 바뀌지 않습니다. 이전 release가 계속 응답합니다. 원인을 확인합니다.
+  ```bash
+  kubectl -n agentops logs job/agentops-schema-migrate
+  kubectl -n agentops logs job/agentops-identity-schema-migrate
+  ```
+- 새 pod가 스키마 revision이 다르다고 readiness에 실패하면 Job이 실행되지 않은 것입니다. Argo CD에서 `agentops-<cluster>`의 sync를
+  직접 시작합니다. 프로세스는 처음 DB 요청에서 한 번만 검사하므로, 이미 실행 중인 이전 pod는 마이그레이션 뒤에도 계속 응답합니다.
+
 ### Studio 데이터 가져오기
 
 Studio DB에 사람 데이터가 남아 있는 설치(Studio schema 16 이하)는 Identity를 처음 켤 때 한 번 가져오기를 실행합니다.

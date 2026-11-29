@@ -26,6 +26,8 @@ app:
     data:
       PORT: '3000'
       STAGE: prod
+      # The schema Jobs below change the schema; this process only checks it.
+      AGENTOPS_SCHEMA_MODE: verify
       # The product name, copyright and account page are installation settings that administrators change in
       # AgentOps Settings → Platform; they are stored in the database, not here.
       # One session read per request and an occasional preference write, each a few milliseconds; service calls never
@@ -157,6 +159,7 @@ app:
           AGENTOPS_ROLE: identity
           PORT: '3000'
           STAGE: prod
+          AGENTOPS_SCHEMA_MODE: verify
           DATABASE_POOL_SIZE: '4'
           # The public console origin: the token issuer is <AUTH_BASE_URL>/identity and the IdP returns to
           # <AUTH_BASE_URL>/api/auth/callback.
@@ -209,4 +212,64 @@ app:
         - key: /k8s/eks-demo/agentops-identity/client-secret-models
           name: IDENTITY_CLIENT_SECRET_MODELS
 
-
+  # Schema changes run once per sync, before the new pods start (agentops docs/ARCHITECTURE.md, 데이터베이스). The
+  # processes only verify the schema (AGENTOPS_SCHEMA_MODE=verify): a failed migration fails the sync and the running
+  # release keeps serving. Each Job takes one connection and holds the schema's advisory lock while it changes tables.
+  # The PreSync ExternalSecret (wave -1) gives the Jobs the database address before the release's own Secrets exist,
+  # so a first install migrates too.
+  extraExternalSecrets:
+    agentops-migration:
+      annotations:
+        argocd.argoproj.io/hook: PreSync
+        argocd.argoproj.io/sync-wave: '-1'
+        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+      refreshInterval: 1h
+      secretStoreRef:
+        kind: ClusterSecretStore
+        name: secrets-manager
+      data:
+      - key: /k8s/eks-demo/agent-platform/database-url
+        name: DATABASE_URL
+  jobs:
+    schema-migrate:
+      annotations:
+        argocd.argoproj.io/hook: PreSync
+        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      podLabels:
+        sidecar.istio.io/inject: 'false'
+      command: [node, scripts/migrate-db.ts]
+      env:
+      - name: DATABASE_URL
+        valueFrom:
+          secretKeyRef:
+            name: agentops-migration
+            key: DATABASE_URL
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+    identity-schema-migrate:
+      annotations:
+        argocd.argoproj.io/hook: PreSync
+        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      podLabels:
+        sidecar.istio.io/inject: 'false'
+      command: [node, scripts/migrate-identity.ts]
+      env:
+      - name: DATABASE_URL
+        valueFrom:
+          secretKeyRef:
+            name: agentops-migration
+            key: DATABASE_URL
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
