@@ -77,8 +77,8 @@ Studio에는 브라우저용 `MODELS_PUBLIC_URL=https://<agent_models.hostname>`
 
 공급자 주소·API 키·wire ID·가격은 Models만 소유합니다. 소비 서비스에는 공급자 설정을 주입하지 않습니다.
 역할별 기본 모델, 선정 근거와 기존 설정 전환은 [모델 기본값](model-defaults.md)을 따릅니다.
-Studio의 `agent_studio.model_usage`는 `MODEL_USAGE_DEFAULTS`로 렌더합니다. 저장된 override가
-우선하며, Studio의 **배포 기본값 사용**으로 선언된 역할과 라우팅 정책을 배포 기본값에 연결합니다.
+Studio의 모델 역할·라우팅은 Studio 설정입니다. 관리자가 콘솔 **설정 › Studio › 모델 사용**에서 저장하며
+GitOps는 렌더하지 않습니다([모델 기본값](model-defaults.md#설정-원천과-우선순위)).
 Memory·Knowledge의 모델 역할은 `env/<cluster>.yaml`의 `agent_memory.models`, `agent_knowledge.models`에
 Models 선택 ID(`<provider>/<model>`)로 선언합니다. 선언하지 않은 역할은 렌더하지 않습니다.
 Models에서 해당 선택을 먼저 활성화합니다. 각 서비스 **설정**의 override가 env보다 우선하므로
@@ -206,7 +206,6 @@ Runway 풀 비밀번호(`agent_runway`가 있는 클러스터)와 다음 값은 
 
 DB URL이 기존 비밀번호와 모순되면 쓰기 전에 중단합니다. 다음 값은 생성하지 않고 준비할 경로만 출력합니다.
 
-- `agent-studio/plugins-repo-token`
 - `agentops-identity/admin-emails`
 
 Dex client 값(`agentops-identity/oidc-client-id`, `oidc-client-secret`)은 argocd-env-addons `install/eks/secrets.sh`가 만듭니다.
@@ -218,7 +217,6 @@ Secret 환경변수를 변경한 뒤에는 소비자 Deployment를 새 설정으
 | `agent-<service>/metrics-bearer-token` | Studio·Memory·Knowledge·Forge와 수집기 | bootstrap |
 | `agent-studio/aes-encryption-key` | Studio, Identity 가져오기 Job(`STUDIO_AES_ENCRYPTION_KEY`) | bootstrap |
 | `agent-studio/schedule-scan-token` | Studio web·ticker | bootstrap |
-| `agent-studio/plugins-repo-token` | Studio | `PLUGINS_REPO` 저장소에 접근할 GitHub token |
 | `agent-memory/auth-secret` | Memory | bootstrap |
 | `agent-models/auth-secret`, `aes-encryption-key` | Models | bootstrap |
 | `agent-knowledge/auth-secret` | Knowledge web·worker | bootstrap |

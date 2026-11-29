@@ -36,8 +36,8 @@ def test_check_reports_missing_without_writes_or_fabricated_installation_ids(cap
         assert bootstrap.bootstrap("eks-demo", "ap-northeast-2") == 1
     assert all(call.args[2] == "batch-get-secret-value" for call in aws.call_args_list)
     output = capsys.readouterr().out
-    for name in bootstrap.STUDIO_PROVIDED:
-        assert f"{PREFIX}/agent-studio/{name}" in output
+    # The Plugin repository token is a Studio setting an administrator saves in the AgentOps console.
+    assert "plugins-repo-token" not in output
     for name in bootstrap.IDENTITY_PROVIDED:
         assert f"{PREFIX}/agentops-identity/{name}" in output
     assert "organization-id" not in output.replace(f"{PREFIX}/agentops-identity/organization-id", "")
@@ -51,7 +51,7 @@ def test_check_reports_missing_without_writes_or_fabricated_installation_ids(cap
     assert f"{PREFIX}/agent-forge/model-roles" not in desired
     # Agent services keep every parameter under the cluster prefix.
     assert all(name.startswith(f"{PREFIX}/") for name in desired)
-    assert not any(f"{PREFIX}/agent-studio/{name}" in desired for name in bootstrap.STUDIO_PROVIDED)
+    assert f"{PREFIX}/agent-studio/plugins-repo-token" not in desired
     assert not any(f"{PREFIX}/agentops-identity/{name}" in desired for name in bootstrap.IDENTITY_PROVIDED)
     # The Dex client comes from argocd-env-addons install/eks/secrets.sh; no service holds an OIDC client.
     assert not any("oidc-client" in name for name in desired)

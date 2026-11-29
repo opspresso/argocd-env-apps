@@ -44,9 +44,6 @@ CONTINUITY = (
     *(f"agentops-identity/client-secret-{client}" for client in IDENTITY_CLIENTS),
 )
 
-# Studio parameters that come from the plugins repository, never generated.
-STUDIO_PROVIDED = ("plugins-repo-token",)
-
 # Identity parameters that people decide. argocd-env-addons install/eks/secrets.sh creates the Dex client
 # (agentops-identity/oidc-client-id and oidc-client-secret). Git hosts and their client secrets are installation
 # settings that administrators add in AgentOps Settings.
@@ -146,8 +143,6 @@ def bootstrap(cluster, region, apply=False, copy_from=None, delivery=False, rovr
         source = f" (from {copy_from})" if name in copied else ""
         print(f"{'Created' if apply else 'Missing'}: {name}{source}")
     print(f"{len(existing)} existing, {len(missing)} {'created' if apply else 'missing'} parameters")
-    print("Prepare from the plugins repository: "
-          + ", ".join(f"{prefix}/agent-studio/{name}" for name in STUDIO_PROVIDED))
     print("Prepare the Identity bootstrap administrators: "
           + ", ".join(f"{prefix}/agentops-identity/{name}" for name in IDENTITY_PROVIDED))
     if rovr:

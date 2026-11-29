@@ -39,28 +39,21 @@ def test_knowledge_audio_options_match_its_strict_schema(platform):
     assert len({option["id"] for option in options}) == len(options)
 
 
+# Studio settings an administrator changes in the AgentOps console. Studio keeps them in its settings row; a set
+# variable only seeds an empty field once at boot, so GitOps no longer renders them.
+STUDIO_MANAGED = ("SERVICE_NAME", "CATALOG_MIN_SCORE", "MAX_CONCURRENT_RUNS_PER_ACTOR", "RERANKER_MIN_SCORE",
+                  "SLACK_LOADING_INDICATOR", "PLUGINS_REPO", "PLUGINS_REPO_BRANCH", "PLUGINS_REPO_TOKEN",
+                  "ARTIFACT_ACCESS_MODE", "UNKNOWN_MODEL_POLICY", "MODEL_USAGE_DEFAULTS", "MEMBER_TIER_DEFAULTS",
+                  "CAPABILITY_VISIBILITY_DEFAULTS")
+
+
 @pytest.mark.parametrize("platform", ["eks"])
-def test_studio_model_defaults_reach_the_process_without_provider_configuration(platform):
-    env = yaml.safe_load((ROOT / "env" / f"{platform}-demo.yaml").read_text())
-    expected = env["agent_studio"].get("model_usage")
+def test_studio_settings_are_not_deployment_values(platform):
     config = resource("agent-studio", platform, "ConfigMap", "agent-studio")["data"]
-    if expected is None:
-        assert "MODEL_USAGE_DEFAULTS" not in config
-    else:
-        assert json.loads(config["MODEL_USAGE_DEFAULTS"]) == expected
-        assert config["MODELS_URL"] == "http://agent-models.agent-models.svc.cluster.local:3000"
-
-
-@pytest.mark.parametrize("key,name", [
-    ("member_tier_defaults", "MEMBER_TIER_DEFAULTS"),
-    ("capability_visibility_defaults", "CAPABILITY_VISIBILITY_DEFAULTS"),
-])
-def test_studio_policy_defaults_are_single_json_values(key, name):
-    env = yaml.safe_load((ROOT / "env" / "eks-demo.yaml").read_text())
-    config = resource("agent-studio", "eks", "ConfigMap", "agent-studio")["data"]
-    assert isinstance(config[name], str)
-    assert json.loads(config[name]) == env["agent_studio"][key]
-    assert "revision" not in config[name]
+    secret = resource("agent-studio", platform, "ExternalSecret", "agent-studio-external")
+    secret_names = {item["secretKey"] for item in secret["spec"]["data"]}
+    assert not set(STUDIO_MANAGED) & (set(config) | secret_names)
+    assert config["MODELS_URL"] == "http://agent-models.agent-models.svc.cluster.local:3000"
 
 
 @pytest.mark.parametrize("platform", ["eks"])

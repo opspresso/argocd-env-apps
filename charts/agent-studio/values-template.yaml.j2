@@ -18,7 +18,6 @@ app:
     data:
       STAGE: '{{phase}}'
       DATABASE_POOL_SIZE: '4'
-      SERVICE_NAME: '{{agent_studio.service.name}}'
       AWS_REGION: {{aws_region}}
       # AgentOps Identity signs every token Studio accepts and holds people, teams and Git connections
       # (agent-platform docs/OIDC_IDENTITY.md). Sign-in, admins and Git hosts are Identity settings (charts/agentops).
@@ -27,29 +26,14 @@ app:
       # Studio's public origin: the Agent API base, webhook addresses and MCP OAuth client metadata.
       PUBLIC_BASE_URL: https://{{agent_studio.hostname}}
       S3_BUCKET_NAME: agent-studio-static
-      ARTIFACT_ACCESS_MODE: proxied
       CATALOG_ENABLED: 'true'
-      SLACK_LOADING_INDICATOR: ':loading:'
       EMBEDDING_DIM: native
-      CATALOG_MIN_SCORE: '0.2'
-      RERANKER_MIN_SCORE: '0.05'
-      UNKNOWN_MODEL_POLICY: allow
       # Agent Models owns provider connections, credentials, selections and usage.
       MODELS_URL: http://agent-models.agent-models.svc.cluster.local:3000
       MODELS_PUBLIC_URL: https://{{agent_models.hostname}}
-{%- if agent_studio.model_usage is defined %}
-      MODEL_USAGE_DEFAULTS: {{agent_studio.model_usage | tojson | tojson}}
-{%- endif %}
       # The AgentOps console that serves Studio's screens; production Studio refuses to boot without it.
       CONSOLE_BASE_URL: https://{{agentops.hostname}}
       MAX_RUN_DURATION_MS: '600000'
-      MAX_CONCURRENT_RUNS_PER_ACTOR: '{{agent_studio.max_concurrent_runs_per_actor | default(0)}}'
-{%- if agent_studio.member_tier_defaults is defined %}
-      MEMBER_TIER_DEFAULTS: {{agent_studio.member_tier_defaults | tojson | tojson}}
-{%- endif %}
-{%- if agent_studio.capability_visibility_defaults is defined %}
-      CAPABILITY_VISIBILITY_DEFAULTS: {{agent_studio.capability_visibility_defaults | tojson | tojson}}
-{%- endif %}
       MCP_INTERNAL_HOST_SUFFIXES: agent-mcps.svc.cluster.local,agent-memory.svc.cluster.local,agent-knowledge.svc.cluster.local,agent-forge.svc.cluster.local{{',agent-runway.svc.cluster.local' if (agent_runway is defined and agent_runway.connected | default(false)) else ''}}
       FORGE_URL: http://agent-forge.agent-forge.svc.cluster.local:3000
       MEMORY_URL: http://agent-memory.agent-memory.svc.cluster.local:3000
@@ -57,8 +41,6 @@ app:
 {%- if (agent_runway is defined and agent_runway.connected | default(false)) %}
       RUNWAY_URL: http://agent-runway.agent-runway.svc.cluster.local:3000
 {%- endif %}
-      PLUGINS_REPO: opspresso/agent-plugins
-      PLUGINS_REPO_BRANCH: main
       # PR review reaches GitHub with the caller's GitHub MCP grant.
       GITHUB_API_URL: https://api.github.com
       GITHUB_WEB_URL: https://github.com
@@ -122,8 +104,6 @@ app:
       name: IDENTITY_CLIENT_SECRET
     - key: /k8s/{{cluster}}/agent-studio/aes-encryption-key
       name: AES_ENCRYPTION_KEY
-    - key: /k8s/{{cluster}}/agent-studio/plugins-repo-token
-      name: PLUGINS_REPO_TOKEN
     - key: /k8s/{{cluster}}/agent-studio/schedule-scan-token
       name: SCHEDULE_SCAN_TOKEN
     - key: /k8s/{{cluster}}/agent-platform/database-url

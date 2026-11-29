@@ -98,27 +98,22 @@ DREAM_EVAL_LIVE=1 DREAM_MODEL=openrouter/gpt-6-luna \
 
 | 대상 | Git 원본 | 적용 방식 |
 | --- | --- | --- |
-| Studio 공통 역할·라우팅 | `agent_studio.model_usage` | `MODEL_USAGE_DEFAULTS` JSON. 저장된 override → 배포 기본값 → 미설정 |
+| Studio 공통 역할·라우팅 | 없음(Studio 설정) | 관리자가 콘솔 **설정 › Studio › 모델 사용**에서 저장. 저장값이 없으면 Studio 기본 역할(Models 연결 시) |
 | Memory 역할 | `agent_memory.models` | `EMBEDDING_MODEL`, `RERANKER_MODEL`, `DECISION_MODEL`, `DREAM_MODEL`. 저장된 override가 우선 |
 | Knowledge 검색·추출·검증 | `agent_knowledge.models` | `EMBEDDING_MODEL`, `RERANKER_MODEL`, `EXTRACTION_MODEL`, `VERIFICATION_MODEL`. 저장된 override가 우선 |
 | Knowledge 오디오 처리 옵션 | `agent_knowledge.models.transcription`, `summary` | `AUDIO_PROCESSING_OPTIONS`. 모델별 처리 옵션이며 실제 작업 모델 선택과 별개 |
 | Forge 런타임 채널 | `agent_forge.model_roles` | ConfigMap의 `FORGE_MODEL_CHANNELS`. 모든 env가 선언해야 하며 역할이 없으면 `[]` |
-| Agent별 모델·이미지 모델·자동 선택 | Studio Agent 설정 | 소유자가 저장. 배포 기본값으로 기존 Agent를 자동 덮어쓰지 않음 |
+| Agent별 모델·이미지 모델·자동 선택 | Studio Agent 설정 | 소유자가 저장. 설치 기본 역할을 바꿔도 기존 Agent를 자동 덮어쓰지 않음 |
 | Forge 프로필·Knowledge 오디오 프로필 | 각 서비스의 프로필 | 소유자가 모델 선택을 저장. 접수한 작업과 기존 Workspace snapshot은 유지 |
 
-Studio의 배포 기본값은 `MODEL_USAGE_DEFAULTS`를 지원하는 `v0.221.0` 이상을 먼저 배포한 뒤 설정합니다.
-`modelRouting`은 전체 정책 객체이며 tier별로 저장값과 병합하지 않습니다. 모든 ID는 Models의
-현재 승인 목록에서 검사합니다. 기본값을 선언해도 Models 등록이나 사용자 권한이 생기지 않습니다.
+Studio 설정(모델 역할·라우팅, 사용자별 동시 실행 제한, 등급별 월 비용 한도, 기본 비표시 목록, Plugin 저장소와 토큰,
+서비스 이름·검색 점수 등)은 Studio DB의 설정 행에 있습니다. 관리자가 AgentOps 콘솔 **설정 › Studio**에서 바꾸며,
+GitOps는 이 값을 렌더하지 않습니다. 저장값이 없으면 Studio 내장 기본값을 씁니다. 사용자별 동시 실행 제한의 기본값은
+`0`이며 이 제한을 끕니다. Models의 admission 한도와 구성원 비용 한도는 별도로 적용됩니다.
 
-설정 화면에 저장한 override는 GitOps보다 우선합니다. 운영에서 선택한 값을 기본값으로 옮길 때는
-ConfigMap과 DB의 비시크릿 override를 함께 확인합니다. Studio의 사용자별 동시 실행 제한은
-`agent_studio.max_concurrent_runs_per_actor: 0`이며, `0`은 이 제한을 끕니다. Models의 admission 한도와
-구성원 비용 한도는 별도로 적용됩니다.
-
-등급별 월 비용 한도는 `agent_studio.member_tier_defaults` → `MEMBER_TIER_DEFAULTS`, 기본 비표시 목록은
-`agent_studio.capability_visibility_defaults` → `CAPABILITY_VISIBILITY_DEFAULTS`로 전달합니다. 이 JSON에는
-정의만 넣으며 저장 revision·사용자별 등급 할당·자격 증명은 넣지 않습니다. 두 변수를 읽는 Studio 이미지를
-배포하기 전에는 기존 DB override를 유지합니다. 지원 이미지에서도 저장된 override가 먼저 적용됩니다.
+Studio `v0.279.0`은 이전 배포가 환경변수로 넣던 값을 부팅 때 한 번 설정 행에 옮깁니다. 비어 있는 필드만 채우고,
+내장 기본값과 같은 값은 쓰지 않습니다. 그래서 환경변수는 그 버전이 배포되고 콘솔에서 값을 확인한 뒤에 지웁니다.
+절차는 agent-studio `docs/OPERATIONS.md`의 "Studio 설정의 환경변수 채택"을 따릅니다.
 
 ## 적용 절차
 
@@ -128,8 +123,8 @@ ConfigMap과 DB의 비시크릿 override를 함께 확인합니다. Studio의 �
    플랫폼별 생성 values는 직접 수정하지 않습니다.
 3. 검증한 PR을 병합하고 Argo CD revision·Sync·Health를 확인합니다. Memory와 Knowledge web·worker,
    Forge의 새 Pod가 새 ConfigMap을 읽는지 확인합니다. 기존 Secret·DB·벡터·파일은 보존합니다.
-4. Studio `/settings/model-usage`에서 **배포 기본값 사용**을 실행합니다. 이 동작은 배포에 선언된
-   항목의 override만 해제합니다. 다른 Embedding으로 바뀌는 경우 먼저 검색 모델 변경·재색인을 합니다.
+4. Studio 모델 역할은 콘솔 **설정 › Studio › 모델 사용**에서 바꿉니다. **기본 모델 역할 사용**은 저장한 역할과
+   라우팅 정책을 지우고 Studio 기본 역할을 씁니다. 다른 Embedding으로 바뀌는 경우 먼저 검색 모델 변경·재색인을 합니다.
 5. Memory·Knowledge의 해당 모델 override는 **환경 변수 값 사용**으로 해제합니다.
    override 해제는 저장 후 서비스 재시작이 필요하며 Knowledge는 worker도 함께 적용합니다.
 6. 기존 Agent의 모델·자동 라우팅·자체 호스팅 전용 정책은 소유자가 저장한 선언을 백업·복원합니다.
