@@ -23,7 +23,12 @@ def parse_args():
 def validate_agentops_identity(context):
     """AgentOps Identity signs in through one OIDC provider; the import runs off, count or apply."""
     settings = context.get("agentops")
-    if not isinstance(settings, dict) or "identity" not in settings:
+    if not isinstance(settings, dict):
+        return
+    # Administrators change Git hosts in AgentOps Settings; a value here would never be read.
+    if "git_hosts" in settings:
+        raise ValueError("agentops.git_hosts is not supported; administrators add Git hosts in AgentOps Settings")
+    if "identity" not in settings:
         return
     identity = settings["identity"]
     if not isinstance(identity, dict):
@@ -32,11 +37,8 @@ def validate_agentops_identity(context):
         raise ValueError("agentops.identity.oidc_issuer must be an https URL")
     if identity.get("import", "off") not in {"off", "count", "apply"}:
         raise ValueError("agentops.identity.import must be off, count or apply")
-    # Administrators change these in AgentOps Settings; a value here would never be read.
     if "enrollment_domains" in identity:
         raise ValueError("agentops.identity.enrollment_domains is not supported; administrators set sign-up domains in AgentOps Settings")
-    if "git_hosts" in settings:
-        raise ValueError("agentops.git_hosts is not supported; administrators add Git hosts in AgentOps Settings")
 
 
 def validate_agent_oidc(context):

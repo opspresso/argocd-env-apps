@@ -71,9 +71,12 @@ def test_invalid_identity_settings_are_rejected_before_generation(change, messag
         validate_agentops_identity(context)
 
 
-def test_git_hosts_are_rejected_before_generation():
+@pytest.mark.parametrize("with_identity", [True, False])
+def test_git_hosts_are_rejected_before_generation(with_identity):
     context = env()
     context["agentops"]["git_hosts"] = []
+    if not with_identity:
+        del context["agentops"]["identity"]
     with pytest.raises(ValueError, match="AgentOps Settings"):
         validate_agentops_identity(context)
 
