@@ -7,18 +7,20 @@
 
 | 저장소 | 책임 |
 | --- | --- |
-| `terraform-env-demo` | AWS 리소스, IAM, ECR, EKS Pod Identity, S3 |
+| `terraform-env-demo` | EKS·네트워크와 공통 클러스터 리소스 |
+| `terraform-env-opsp` | 프로젝트별 IAM·ECR·S3, EKS Pod Identity |
 | `argocd-env-addons` | Argo CD, External Secrets, Istio Gateway, external-dns, CNI 정책, 관측성 |
-| `argocd-env-apps` | 여섯 앱, worker, 실행 namespace/RBAC/NetworkPolicy, PostgreSQL, Runway 풀·tenant admission 정책 |
+| `argocd-env-apps` | 통합 콘솔·도메인 서비스, worker, 실행 namespace/RBAC/NetworkPolicy, PostgreSQL, Runway 풀·tenant admission 정책 |
 
 | 앱 | 공개 호스트 | 처리 책임 |
 | --- | --- | --- |
-| Studio | `studio.agrt.dev` | Agent·Chat, 승인, MCP로 Memory·Knowledge·Forge 호출 |
+| Studio | `studio.agrt.dev` | Agent·Chat, 승인, 서비스 MCP 호출 |
 | Memory | `memory.agrt.dev` | 사용자·팀·조직의 단기/장기 메모리, recall/remember/handoff |
 | Knowledge | `knowledge.agrt.dev` | 문서·검색·지식 그래프, 원본 녹음·전사·회의록, durable queue worker |
 | Forge | `forge.agrt.dev` | Workspace·Sandbox·Run·Session·Git, native 모델 Gateway |
 | Models | `models.agrt.dev` | 공급자 연결·자격 증명, 모델 선택, 공급자 호출, 사용량 원장 |
 | Runway | `runway.agrt.dev` | 앱 리소스(PostgreSQL database·S3 prefix)·Variable 저장과 전달. [Agent Runway](#agent-runway) |
+| Documents | `documents.agrt.dev` | 문서 서식·버전, 원본 보존 편집, 수식 검사. [배포 확인](#agent-documents) |
 | AgentOps | `agentops.agrt.dev` | 모든 서비스 화면의 통합 콘솔. 서비스 데이터를 저장하지 않고, 로그인 세션을 Identity에서 60초 토큰으로 바꿔 각 서비스 API를 부른다 |
 | AgentOps Identity | 없음. 콘솔이 `agentops.agrt.dev`의 `/identity/*`와 `/api/auth/callback`을 중계한다 | 플랫폼 로그인, 사람·팀·Git 연결, 모든 서비스가 받는 토큰 발급. [로그인](#로그인과-모델-연결) |
 
@@ -312,7 +314,7 @@ AgentOps 콘솔(Deployment `agentops`)과 Identity(Deployment `agentops-identity
 5. **설치 설정**: 기본 관리자로 로그인해 **설정**의 "시작하기"에 남은 단계를 마칩니다(모델 공급자, 모델, Studio 기본 모델,
    가입 도메인, Git 호스트, 첫 Agent). 각 단계는 그 일을 하는 화면을 엽니다.
 
-AgentOps는 지금 각 서비스를 공개 host로 부릅니다. Studio·Memory·Knowledge가 공개 host만 허용하기
+AgentOps는 Documents를 cluster 내부 서비스 주소로 호출하고 다른 서비스를 공개 host로 부릅니다. Studio·Memory·Knowledge가 공개 host만 허용하기
 때문입니다. 서비스가 AgentOps 전환 단계에 들어가면 그 서비스의 허용 host와 NetworkPolicy에 내부 주소와 `agentops` namespace를
 더하고, AgentOps의 `<SERVICE>_API_URL`을 내부 주소로 바꿉니다.
 
@@ -420,6 +422,18 @@ health 성공만으로 원본 storage·provider·작업 성공을 판정하지 �
 DB 용량과 롤링 배포 연결 예산은 [용량 운영](production-capacity.md)을 따릅니다.
 PostgreSQL OS/libc를 바꿀 때는 기존·보관 DB와 `template1`의 collation 버전도 확인합니다.
 경고를 없애려고 데이터나 인덱스 재구성 없이 버전만 덮어쓰지 않습니다.
+
+## Agent Documents
+
+1. `terraform-env-opsp`의 `demo/8-agent-documents`, `demo/8-agent-studio`, `demo/7-eks-shared`에서
+   전용 버킷·ECR 릴리즈 역할·Pod Identity를 준비합니다. 버킷 이름은 chart의 `S3_BUCKET`과 같아야 합니다.
+2. `python3 scripts/bootstrap_agent_platform.py --cluster eks-demo`로 누락된 Secret의 이름만 확인합니다.
+   `--apply`는 없는 값만 생성합니다. Documents 런타임은 `agent-documents/database-url`을 사용합니다.
+   DB bootstrap Job은 `agent-studio` namespace에서 전용 역할을 만들고 `agent_documents` 스키마를 준비합니다.
+3. ECR에서 배포 태그의 digest를 확인한 뒤 Argo CD `agent-documents-eks-demo`가 동기화하는 revision과 Pod imageID를 확인합니다.
+   `/api/health`는 프로세스, `/api/ready`는 PostgreSQL·S3 준비 상태를 표시합니다.
+4. 콘솔의 문서 작업에서 서식을 선택한 뒤 Studio MCP로 만든 문서를 새 대화에서 수정합니다.
+   [플랫폼 인수 절차](https://github.com/opspresso/agent-platform/blob/main/docs/DOCUMENTS.md)를 따릅니다.
 
 ## Agent Runway
 

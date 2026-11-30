@@ -2,7 +2,7 @@
 
 운영 클러스터 EKS `eks-demo`의 자원·확장 상한은 [용량 운영](docs/production-capacity.md)을 따른다.
 
-Agent Studio·Models·Memory·Knowledge·Forge·Runway의 EKS 구성, 저장소별 책임, Secret 준비와 배포 순서는
+Agent Studio·Models·Memory·Knowledge·Forge·Runway·Documents의 EKS 구성, 저장소별 책임, Secret 준비와 배포 순서는
 [Agent Platform 배포](docs/agent-platform.md)를 따른다.
 역할별 가성비 모델, OpenRouter 우선 원칙과 저장된 설정의 전환 방법은 [모델 기본값](docs/model-defaults.md)을 따른다.
 
