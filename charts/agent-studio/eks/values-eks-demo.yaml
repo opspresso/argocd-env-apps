@@ -28,9 +28,12 @@ app:
       # The AgentOps console that serves Studio's screens; production Studio refuses to boot without it.
       CONSOLE_BASE_URL: https://agentops.agrt.dev
       MAX_RUN_DURATION_MS: '600000'
-      MCP_INTERNAL_HOST_SUFFIXES: agent-mcps.svc.cluster.local,agent-memory.svc.cluster.local,agent-knowledge.svc.cluster.local,agent-forge.svc.cluster.local,agent-runway.svc.cluster.local
+      MCP_INTERNAL_HOST_SUFFIXES: agent-mcps.svc.cluster.local,agent-memory.svc.cluster.local,agent-knowledge.svc.cluster.local,agent-forge.svc.cluster.local,agent-documents.svc.cluster.local,agent-runway.svc.cluster.local
       FORGE_URL: http://agent-forge.agent-forge.svc.cluster.local:3000
       MEMORY_URL: http://agent-memory.agent-memory.svc.cluster.local:3000
+
+      DOCUMENTS_URL: http://agent-documents.agent-documents.svc.cluster.local:3000
+
       KNOWLEDGE_URL: http://agent-knowledge.agent-knowledge.svc.cluster.local:3000
       RUNWAY_URL: http://agent-runway.agent-runway.svc.cluster.local:3000
       # PR review reaches GitHub with the caller's GitHub MCP grant.

@@ -10,6 +10,7 @@ def running_values(chart, platform, **changes):
     """The generated cluster values of the demo cluster; changes replace keys of its env file."""
     env = yaml.safe_load((ROOT / "env" / f"{platform}-demo.yaml").read_text())
     env["agent_studio_maintenance"] = False
+    env["agent_documents_maintenance"] = False
     env["agent_memory_maintenance"] = False
     env["agent_knowledge_maintenance"] = False
     env["agent_forge_maintenance"] = False

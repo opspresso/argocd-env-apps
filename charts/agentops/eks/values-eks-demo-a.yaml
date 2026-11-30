@@ -13,4 +13,4 @@ app:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: istio-system
-      namespaces: [agent-studio, agent-models, agent-memory, agent-knowledge, agent-forge, agent-runway]
+      namespaces: [agent-studio, agent-models, agent-memory, agent-knowledge, agent-forge, agent-runway, agent-documents]

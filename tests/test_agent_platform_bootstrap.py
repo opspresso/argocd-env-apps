@@ -181,3 +181,21 @@ def test_rovr_clusters_get_generated_secrets_and_a_matching_database_url(capsys)
 
 def test_clusters_without_rovr_get_no_rovr_parameters():
     assert not any("/rovr/" in name for name in bootstrap.parameter_values("/k8s/eks-demo-a", {}))
+
+
+def test_documents_runtime_and_schema_bootstrap_share_only_the_documents_password():
+    from urllib.parse import unquote, urlsplit
+    from test_agent_platform import resource
+
+    runtime = resource("agent-documents", "eks", "ExternalSecret", "agent-documents-external")["spec"]["data"]
+    privileged = resource("agent-documents", "eks", "ExternalSecret", "agent-documents-postgresql")["spec"]["data"]
+    role_password_key, = (row["remoteRef"]["key"] for row in privileged)
+    database_key, = (row["remoteRef"]["key"] for row in runtime if row["secretKey"] == "DATABASE_URL")
+    values = bootstrap.parameter_values(PREFIX, {}, documents=True)
+    connection = urlsplit(values[database_key])
+    assert connection.username == "agent_documents"
+    assert connection.hostname == "postgres.agent-studio.svc.cluster.local"
+    assert connection.path == "/agent_platform"
+    assert unquote(connection.password) == values[role_password_key]
+    assert values[role_password_key] != values[f"{PREFIX}/agent-studio/postgres-password"]
+    assert bootstrap.parameter_values(PREFIX, values, documents=True) == values

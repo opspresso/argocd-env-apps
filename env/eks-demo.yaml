@@ -66,6 +66,9 @@ agent_memory:
   allowed_hosts:
   - memory.agrt.dev
 
+agent_documents:
+  hostname: documents.agrt.dev
+
 agent_knowledge:
   hostname: knowledge.agrt.dev
 
