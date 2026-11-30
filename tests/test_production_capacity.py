@@ -9,7 +9,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
-AGENT_CHARTS = ("agent-studio", "agent-memory", "agent-knowledge", "agent-forge", "agent-models", "agent-runway", "agentops")
+AGENT_CHARTS = ("agent-studio", "agent-memory", "agent-knowledge", "agent-forge", "agent-models", "agent-runway", "agent-documents", "agentops")
 OPERATIONS_RESERVE = 20
 
 
@@ -47,19 +47,25 @@ def database_connections(platform):
         return int(config[chart]["DATABASE_POOL_SIZE"])
     # Knowledge web and worker share settings but own separate pools. The worker has no HTTP readiness pool.
     knowledge = sum(int(config["agent-knowledge"][key])
-                    for key in ("DATABASE_POOL_SIZE", "DATABASE_QUEUE_POOL_SIZE", "DATABASE_ADMISSION_POOL_SIZE")) + 2 + 2
+                    for key in ("DATABASE_POOL_SIZE", "DATABASE_QUEUE_POOL_SIZE", "DATABASE_ADMISSION_POOL_SIZE"))
     per_process = {
         "agent-studio": pool("agent-studio") + 4 + 1,  # content locks and readiness; the ticker only calls HTTP
-        "agent-memory": pool("agent-memory") + 2 + 2 + 1,  # background sessions, OIDC locks, readiness
+        "agent-memory": pool("agent-memory") + 2 + 1,  # dreaming and embedding sessions, readiness
         "agent-knowledge": knowledge + 1,
         "agent-forge": 12,  # main.ts: refresh leases and readiness use the same query pool
-        "agent-models": pool("agent-models") + 4 + 1 + 1,  # OIDC locks, readiness, lease renewal
+        "agent-models": pool("agent-models") + 1 + 1,  # readiness and lease renewal
     }
+    if "agent-documents" in charts:
+        per_process["agent-documents"] = pool("agent-documents")
     if "agentops" in charts:
         per_process["agentops"] = pool("agentops")  # readiness uses the same pool
     if "agent-runway" in charts:
-        per_process["agent-runway"] = pool("agent-runway") + 4 + 1  # OIDC locks and readiness
+        per_process["agent-runway"] = pool("agent-runway") + 4 + 1  # push locks and readiness
     connections = {chart: maximum_replicas(chart) * per_process[chart] for chart in charts}
+    if "agentops" in charts:
+        identity = resource("agentops", platform, "Deployment", "agentops-identity")
+        identity_config = resource("agentops", platform, "ConfigMap", "agentops-identity")
+        connections["agentops-identity"] = identity["spec"]["replicas"] * int(identity_config["data"]["DATABASE_POOL_SIZE"])
     worker = resource("agent-knowledge", platform, "Deployment", "agent-knowledge-worker")["spec"]["replicas"]
     connections["agent-knowledge-worker"] = worker * knowledge
     # rovr uses a separate database on the same PostgreSQL instance; its leader lock shares this pool.
@@ -128,7 +134,7 @@ def test_forge_refresh_leases_share_the_fixed_query_pool(monkeypatch):
         value = deepcopy(original(chart, platform, kind, name, **overrides))
         if kind == "HorizontalPodAutoscaler" and chart != "agent-forge":
             value["spec"]["maxReplicas"] = 0
-        if kind == "Deployment" and name in ("agent-knowledge-worker", "rovr"):
+        if kind == "Deployment" and name in ("agent-knowledge-worker", "rovr", "agentops-identity"):
             value["spec"]["replicas"] = 0
         if chart == "postgresql" and kind == "StatefulSet":
             container = value["spec"]["template"]["spec"]["containers"][0]

@@ -34,9 +34,12 @@ app:
       # The AgentOps console that serves Studio's screens; production Studio refuses to boot without it.
       CONSOLE_BASE_URL: https://{{agentops.hostname}}
       MAX_RUN_DURATION_MS: '600000'
-      MCP_INTERNAL_HOST_SUFFIXES: agent-mcps.svc.cluster.local,agent-memory.svc.cluster.local,agent-knowledge.svc.cluster.local,agent-forge.svc.cluster.local{{',agent-runway.svc.cluster.local' if (agent_runway is defined and agent_runway.connected | default(false)) else ''}}
+      MCP_INTERNAL_HOST_SUFFIXES: agent-mcps.svc.cluster.local,agent-memory.svc.cluster.local,agent-knowledge.svc.cluster.local,agent-forge.svc.cluster.local{{',agent-documents.svc.cluster.local' if agent_documents is defined else ''}}{{',agent-runway.svc.cluster.local' if (agent_runway is defined and agent_runway.connected | default(false)) else ''}}
       FORGE_URL: http://agent-forge.agent-forge.svc.cluster.local:3000
       MEMORY_URL: http://agent-memory.agent-memory.svc.cluster.local:3000
+{% if agent_documents is defined %}
+      DOCUMENTS_URL: http://agent-documents.agent-documents.svc.cluster.local:3000
+{% endif %}
       KNOWLEDGE_URL: http://agent-knowledge.agent-knowledge.svc.cluster.local:3000
 {%- if (agent_runway is defined and agent_runway.connected | default(false)) %}
       RUNWAY_URL: http://agent-runway.agent-runway.svc.cluster.local:3000

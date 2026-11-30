@@ -13,7 +13,7 @@ app:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: istio-system
-      namespaces: [agent-studio, agent-models, agent-memory, agent-knowledge, agent-forge, agent-runway]
+      namespaces: [agent-studio, agent-models, agent-memory, agent-knowledge, agent-forge, agent-runway, agent-documents]
 
   replicaCount: 1
   autoscaling:
@@ -46,6 +46,10 @@ app:
       # It stays the public host when STUDIO_API_URL moves in-cluster.
       STUDIO_PUBLIC_URL: https://studio.agrt.dev
       MEMORY_API_URL: https://memory.agrt.dev
+
+      DOCUMENTS_API_URL: http://agent-documents.agent-documents.svc.cluster.local:3000
+      DOCUMENTS_PUBLIC_URL: https://documents.agrt.dev
+
       KNOWLEDGE_API_URL: https://knowledge.agrt.dev
       FORGE_API_URL: https://forge.agrt.dev
       MODELS_API_URL: https://models.agrt.dev

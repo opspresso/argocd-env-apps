@@ -55,7 +55,7 @@ ROVR_PROVIDED = ("github-app-id", "github-app-private-key", "github-client-id", 
                  "github-webhook-secret", "anthropic-api-key")
 
 
-def parameter_values(prefix, existing, delivery=False, rovr=False):
+def parameter_values(prefix, existing, delivery=False, rovr=False, documents=False):
     values = {}
 
     def secret(path, generate=lambda: secrets.token_hex(32)):
@@ -81,6 +81,11 @@ def parameter_values(prefix, existing, delivery=False, rovr=False):
     # The organization every Identity token names; Forge finds its rows by it. Identity requires a UUID that never
     # changes after the first sign-in.
     secret("agentops-identity/organization-id", lambda: str(uuid.uuid4()))
+    if documents:
+        password = secret("agent-documents/postgres-password")
+        values[f"{prefix}/agent-documents/database-url"] = (
+            f"postgresql://agent_documents:{quote(password, safe='')}"
+            "@postgres.agent-studio.svc.cluster.local:5432/agent_platform")
     if delivery:
         secret("agent-runway/metrics-bearer-token")
         secret("delivery-pool/postgres-password")
@@ -126,12 +131,12 @@ def continuity_values(region, source, prefix):
     return {f"{prefix}/{path}": values[f"/k8s/{source}/{path}"] for path in CONTINUITY}
 
 
-def bootstrap(cluster, region, apply=False, copy_from=None, delivery=False, rovr=False):
+def bootstrap(cluster, region, apply=False, copy_from=None, delivery=False, rovr=False, documents=False):
     prefix = f"/k8s/{cluster}"
     copied = continuity_values(region, copy_from, prefix) if copy_from else {}
-    names = list(dict.fromkeys([*parameter_values(prefix, {}, delivery, rovr), *copied]))
+    names = list(dict.fromkeys([*parameter_values(prefix, {}, delivery, rovr, documents), *copied]))
     existing = read_parameters(region, names)
-    desired = {**parameter_values(prefix, {**copied, **existing}, delivery, rovr), **copied}
+    desired = {**parameter_values(prefix, {**copied, **existing}, delivery, rovr, documents), **copied}
     mismatches = [name for name, value in existing.items() if value != desired[name]]
     if mismatches:
         raise RuntimeError("Inconsistent connection parameters; review without rotating: " + ", ".join(mismatches))
@@ -167,7 +172,7 @@ def main():
     account = aws(env["aws_region"], "sts", "get-caller-identity")["Account"]
     if account != str(env["aws_account_id"]):
         parser.error("AWS account does not match the selected cluster")
-    return bootstrap(args.cluster, env["aws_region"], args.apply, args.copy_from, "agent_runway" in env, "rovr" in env)
+    return bootstrap(args.cluster, env["aws_region"], args.apply, args.copy_from, "agent_runway" in env, "rovr" in env, "agent_documents" in env)
 
 
 if __name__ == "__main__":

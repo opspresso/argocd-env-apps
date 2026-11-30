@@ -1,0 +1,92 @@
+{% set maintenance = agent_documents_maintenance | default(false) -%}
+{% if agent_documents is defined -%}
+{% set allowed_hosts = agent_documents.allowed_hosts | default([agent_documents.hostname]) -%}
+{% endif -%}
+app:
+  fullnameOverride: agent-documents
+{% if agent_documents is defined %}
+  replicaCount: {{0 if maintenance else replicas}}
+  autoscaling:
+    enabled: {{false if maintenance else autoscaling}}
+  image:
+    repository: {{aws_account_id}}.dkr.ecr.{{aws_region}}.amazonaws.com/agent-documents
+{% if not resources %}
+  resources: null
+{% endif %}
+  jobs:
+    db-bootstrap:
+      enabled: true
+  extraExternalSecrets:
+    agent-documents-postgresql:
+      namespace: agent-studio
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+      data:
+        - key: /k8s/{{cluster}}/agent-documents/postgres-password
+          name: password
+  configmap:
+    enabled: true
+    data:
+      PORT: '3000'
+      DATABASE_POOL_SIZE: '4'
+      DOCUMENTS_PUBLIC_URL: https://{{agent_documents.hostname}}
+      AWS_REGION: {{aws_region}}
+      S3_BUCKET: agent-documents-{{aws_account_id}}-{{aws_region}}
+      STUDIO_URL: https://{{agent_studio.hostname}}
+      IDENTITY_ISSUER: https://{{agentops.hostname}}/identity
+      IDENTITY_JWKS_URL: http://agentops-identity.agentops.svc.cluster.local:3000/identity/jwks
+  routing:
+    hosts:
+{%- for host in allowed_hosts %}
+    - {{host}}
+{%- endfor %}
+    httpRoute:
+      enabled: true
+  # core_tier: the base replicas prefer the on-demand core nodes (terraform-env-demo 51-core-node-pool.tf), one per AZ.
+  # HPA growth and rollout surge spill over to Spot instead of waiting for core room.
+{%- if core_tier | default(false) %}
+  tolerations:
+    - key: opspresso.com/tier
+      operator: Equal
+      value: core
+      effect: NoSchedule
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: opspresso.com/tier
+                operator: In
+                values: [core]
+{%- endif %}
+  # Spread the replicas over AZs and nodes so one lost node leaves a replica serving.
+  # ScheduleAnyway: a replica still starts when one AZ has no capacity.
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: topology.kubernetes.io/zone
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: agent-documents
+      matchLabelKeys: [pod-template-hash]
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: agent-documents
+      matchLabelKeys: [pod-template-hash]
+  podLabels:
+    sidecar.istio.io/inject: "true"
+  podAnnotations:
+    link.argocd.argoproj.io/external-link: https://{{agent_documents.hostname}}
+
+  externalSecrets:
+    enabled: true
+    data:
+    - key: /k8s/{{cluster}}/agent-documents/database-url
+      name: DATABASE_URL
+  ecrPullSecret:
+    region: {{aws_region}}
+{% endif %}
