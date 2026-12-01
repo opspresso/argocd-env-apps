@@ -33,6 +33,7 @@ app:
       AWS_REGION: {{aws_region}}
       S3_BUCKET: agent-documents-{{aws_account_id}}-{{aws_region}}
       STUDIO_URL: https://{{agent_studio.hostname}}
+      CONSOLE_BASE_URL: https://{{agentops.hostname}}
       IDENTITY_ISSUER: https://{{agentops.hostname}}/identity
       IDENTITY_JWKS_URL: http://agentops-identity.agentops.svc.cluster.local:3000/identity/jwks
   routing:
