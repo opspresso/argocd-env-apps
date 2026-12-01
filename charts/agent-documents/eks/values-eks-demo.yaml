@@ -27,6 +27,7 @@ app:
       AWS_REGION: ap-northeast-2
       S3_BUCKET: agent-documents-396608815058-ap-northeast-2
       STUDIO_URL: https://studio.agrt.dev
+      CONSOLE_BASE_URL: https://agentops.agrt.dev
       IDENTITY_ISSUER: https://agentops.agrt.dev/identity
       IDENTITY_JWKS_URL: http://agentops-identity.agentops.svc.cluster.local:3000/identity/jwks
   routing:
