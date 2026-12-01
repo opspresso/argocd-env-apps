@@ -72,7 +72,10 @@ Identity가 DB에 저장합니다. 제품 이름·저작권·계정 페이지 �
 
 `<service>`는 `studio`, `memory`, `knowledge`, `forge`, `runway`입니다. Identity는 client 일곱 개(`console`, `studio`,
 `memory`, `knowledge`, `forge`, `runway`, `models`)의 같은 secret을 `IDENTITY_CLIENT_SECRET_<CLIENT>`로 읽습니다.
-NetworkPolicy `agentops`는 콘솔과 Identity의 3000 포트를 같은 namespace, `istio-system`, 여섯 서비스 namespace에만 엽니다.
+Documents는 토큰을 검증만 하므로 `IDENTITY_ISSUER`(위와 같은 값)와
+`IDENTITY_JWKS_URL=http://agentops-identity.agentops.svc.cluster.local:3000/identity/jwks`만 받습니다.
+client secret과 `CONSOLE_BASE_URL`은 없습니다.
+NetworkPolicy `agentops`는 콘솔과 Identity의 3000 포트를 같은 namespace, `istio-system`, 일곱 서비스 namespace(Documents 포함)에만 엽니다.
 
 Studio·Memory·Knowledge·Forge에는 `MODELS_URL=http://agent-models.agent-models.svc.cluster.local:3000`을 설정합니다.
 Studio에는 브라우저용 `MODELS_PUBLIC_URL=https://<agent_models.hostname>`도 설정합니다.
@@ -205,7 +208,7 @@ Secret 환경변수를 변경한 뒤에는 소비자 Deployment를 새 설정으
 
 | Secrets Manager 경로 (`/k8s/<cluster>/` 아래) | 소비자 | 준비 |
 | --- | --- | --- |
-| `agent-platform/database-url` | Agent 서비스 여섯 개, AgentOps 콘솔·Identity, Identity 가져오기 Job | bootstrap |
+| `agent-platform/database-url` | Documents를 뺀 Agent 서비스 여섯 개, AgentOps 콘솔·Identity, Identity 가져오기 Job | bootstrap |
 | `agent-<service>/metrics-bearer-token` | Studio·Memory·Knowledge·Forge와 수집기 | bootstrap |
 | `agent-studio/aes-encryption-key` | Studio, Identity 가져오기 Job(`STUDIO_AES_ENCRYPTION_KEY`) | bootstrap |
 | `agent-studio/schedule-scan-token` | Studio web·ticker | bootstrap |
@@ -222,6 +225,8 @@ Secret 환경변수를 변경한 뒤에는 소비자 Deployment를 새 설정으
 | `agent-runway/metrics-bearer-token` | Runway와 수집기 | bootstrap(`agent_runway`가 있는 클러스터) |
 | `agent-runway/pool-admin-password`, `pool-database-url` | Runway, 풀 bootstrap Job | bootstrap. URL은 비밀번호에서 만든다 |
 | `delivery-pool/postgres-password` | 풀 PostgreSQL superuser(bootstrap Job 전용) | bootstrap |
+| `agent-documents/postgres-password` | Documents DB bootstrap Job(`agent-studio` namespace의 ExternalSecret `agent-documents-postgresql`) | bootstrap(`agent_documents`가 있는 클러스터) |
+| `agent-documents/database-url` | Documents(`DATABASE_URL`). role `agent_documents`, DB `agent_platform` | bootstrap. URL은 비밀번호에서 만든다 |
 
 Memory·Knowledge 조직 ID는 설정하지 않습니다. Studio가 각 서비스의 공개 MCP `installation_get`으로 확인합니다.
 요청 header와 확인 주기는 [Studio 서비스 연결 계약](https://github.com/opspresso/agent-studio/blob/main/docs/design/agent-services.md#연결-설정)을 따릅니다.
@@ -259,12 +264,12 @@ Forge에는 Git 호스트 설정이나 credential이 없습니다. 사용자는 
 Forge는 Identity에서 사용자의 Git token을 받습니다. Run에 넘기는 Git 위임은 `FORGE_GIT_DELEGATION_SECRET`으로 봉인합니다.
 호스트는 [Git 호스트](#git-호스트)에서 선언합니다.
 
-내부 Service와 Pod의 HTTP 포트는 모든 Agent 서비스(AgentOps·Studio·Memory·Knowledge 웹/worker·Forge·Models·Runway)가 `3000`으로 같습니다. Forge는 Sandbox 전용 보조 포트 `3001`을 함께 엽니다.
+내부 Service와 Pod의 HTTP 포트는 모든 Agent 서비스(AgentOps·Studio·Memory·Knowledge 웹/worker·Forge·Models·Runway·Documents)가 `3000`으로 같습니다. Forge는 Sandbox 전용 보조 포트 `3001`을 함께 엽니다.
 HTTPRoute backend, Studio 서비스 연결, callback, ticker와 지표 수집도 이 포트를 사용합니다.
 앱 ingress는 해당 플랫폼 Gateway, 수집기, 같은 namespace와 명시된 서비스 peer만 허용합니다.
 EKS의 Gateway 출발 Pod는 `istio-system` namespace의 `istio-ingressgateway`입니다.
-Studio에는 Forge·Knowledge namespace의 연결, Forge에는 Sandbox의 인증된 Gateway 연결, Models에는 네 소비 서비스의
-연결을 허용합니다. Sandbox는 Models에 직접 연결하지 않고 Forge Gateway를 거칩니다.
+Studio에는 Forge·Knowledge·Documents namespace의 연결, Forge에는 Sandbox의 인증된 Gateway 연결, Models에는 네 소비 서비스의
+연결, Documents에는 Studio·AgentOps namespace의 연결을 허용합니다. Sandbox는 Models에 직접 연결하지 않고 Forge Gateway를 거칩니다.
 신뢰된 control-plane의 외부 LLM·MCP egress는 기존 동작을 유지합니다.
 Sandbox는 별도 기본 거부 정책으로 DNS·public HTTP/HTTPS·Forge Pod 포트만 허용합니다.
 
@@ -315,7 +320,9 @@ AgentOps 콘솔(Deployment `agentops`)과 Identity(Deployment `agentops-identity
    가입 도메인, Git 호스트, 첫 Agent). 각 단계는 그 일을 하는 화면을 엽니다.
 
 AgentOps는 Documents를 cluster 내부 서비스 주소로 호출하고 다른 서비스를 공개 host로 부릅니다. Studio·Memory·Knowledge가 공개 host만 허용하기
-때문입니다. 서비스가 AgentOps 전환 단계에 들어가면 그 서비스의 허용 host와 NetworkPolicy에 내부 주소와 `agentops` namespace를
+때문입니다. 내부 주소는 http이고 콘솔은 loopback이 아닌 http 공개 주소를 거부하므로, AgentOps에는 연결 안내의 MCP 주소에 쓸
+`DOCUMENTS_PUBLIC_URL=https://<agent_documents.hostname>`도 설정합니다.
+서비스가 AgentOps 전환 단계에 들어가면 그 서비스의 허용 host와 NetworkPolicy에 내부 주소와 `agentops` namespace를
 더하고, AgentOps의 `<SERVICE>_API_URL`을 내부 주소로 바꿉니다.
 
 ### 스키마 변경
@@ -428,12 +435,19 @@ PostgreSQL OS/libc를 바꿀 때는 기존·보관 DB와 `template1`의 collatio
 1. `terraform-env-opsp`의 `demo/8-agent-documents`, `demo/8-agent-studio`, `demo/7-eks-shared`에서
    전용 버킷·ECR 릴리즈 역할·Pod Identity를 준비합니다. 버킷 이름은 chart의 `S3_BUCKET`과 같아야 합니다.
 2. `python3 scripts/bootstrap_agent_platform.py --cluster eks-demo`로 누락된 Secret의 이름만 확인합니다.
-   `--apply`는 없는 값만 생성합니다. Documents 런타임은 `agent-documents/database-url`을 사용합니다.
-   DB bootstrap Job은 `agent-studio` namespace에서 전용 역할을 만들고 `agent_documents` 스키마를 준비합니다.
+   `--apply`는 없는 값만 생성합니다. env에 `agent_documents`가 있으면 `agent-documents/postgres-password`와
+   그 비밀번호로 만든 `agent-documents/database-url`을 준비합니다. Documents 런타임은 `agent-documents/database-url`만 읽습니다.
+   Sync hook Job `db-bootstrap`은 `agent-studio` namespace에서 이 비밀번호로 전용 role `agent_documents`를 만들고,
+   그 role이 소유하는 `agent_documents` 스키마를 준비합니다.
 3. ECR에서 배포 태그의 digest를 확인한 뒤 Argo CD `agent-documents-eks-demo`가 동기화하는 revision과 Pod imageID를 확인합니다.
    `/api/health`는 프로세스, `/api/ready`는 PostgreSQL·S3 준비 상태를 표시합니다.
-4. 콘솔의 문서 작업에서 서식을 선택한 뒤 Studio MCP로 만든 문서를 새 대화에서 수정합니다.
-   [플랫폼 인수 절차](https://github.com/opspresso/agent-platform/blob/main/docs/DOCUMENTS.md)를 따릅니다.
+4. [플랫폼 인수 절차](https://github.com/opspresso/agent-platform/blob/main/docs/DOCUMENTS.md)를 따릅니다.
+   서식을 등록하고 Studio에서 그 서식으로 문서를 만든 뒤, 새 대화에서 같은 문서를 수정합니다.
+   콘솔 **문서 작업**에서 같은 문서 ID와 새 버전이 보이는지 확인합니다.
+
+chart가 렌더하는 환경 변수의 뜻은 agent-documents README의 [운영과 검증](https://github.com/opspresso/agent-documents/blob/main/README.md#운영과-검증)을 따릅니다. AWS S3를 쓰므로 `S3_ENDPOINT`는
+설정하지 않고, 자격 증명은 ServiceAccount `agent-documents`의 Pod Identity로 받습니다.
+`agent_documents_maintenance: true`이면 Documents만 0개로 내리고 HPA를 끕니다.
 
 ## Agent Runway
 

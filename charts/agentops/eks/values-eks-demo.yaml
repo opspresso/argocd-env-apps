@@ -38,9 +38,9 @@ app:
       AUTH_BASE_URL: https://agentops.agrt.dev
       # AgentOps Identity (workload identity below): the console exchanges the session cookie there for 60-second tokens.
       IDENTITY_URL: http://agentops-identity:3000/identity
-      # Service addresses. AgentOps calls each service at its public host for now. A service may move to its in-cluster
-      # address later, together with its allowed hosts and NetworkPolicy. A service left out here is not offered in the
-      # console.
+      # Service addresses. AgentOps calls Documents at its in-cluster address and every other service at its public host
+      # for now. A service may move to its in-cluster address later, together with its allowed hosts and NetworkPolicy.
+      # A service left out here is not offered in the console.
       STUDIO_API_URL: https://studio.agrt.dev
       # The Studio address people see: the Agent API base, webhook addresses and the MCP address in the connection guide.
       # It stays the public host when STUDIO_API_URL moves in-cluster.
@@ -48,6 +48,8 @@ app:
       MEMORY_API_URL: https://memory.agrt.dev
 
       DOCUMENTS_API_URL: http://agent-documents.agent-documents.svc.cluster.local:3000
+      # The Documents address people see, such as the MCP address in the connection guide. Required here: without it
+      # the console uses DOCUMENTS_API_URL, and it refuses a plain-http public address outside loopback.
       DOCUMENTS_PUBLIC_URL: https://documents.agrt.dev
 
       KNOWLEDGE_API_URL: https://knowledge.agrt.dev
