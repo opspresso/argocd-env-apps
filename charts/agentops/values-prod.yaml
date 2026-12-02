@@ -1,12 +1,12 @@
 app:
   configmap:
     data:
-      VERSION: v0.35.2
+      VERSION: v0.35.3
     enabled: true
   env:
   - name: ENV_HASH
-    value: ae24563f2e1114ce518fe597f8a2d28d
+    value: 1afdcc109407a92ff9a1bfed26b43577
   - name: VERSION
-    value: v0.35.2
+    value: v0.35.3
   image:
-    tag: v0.35.2
+    tag: v0.35.3
