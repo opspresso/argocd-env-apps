@@ -49,9 +49,9 @@ Identity는 OIDC 제공자 하나(플랫폼 Dex)로만 로그인합니다. Googl
 | callback | `https://<agentops.hostname>/api/auth/callback`. Dex client의 redirect URI와 같습니다 |
 | `ADMIN_EMAILS` | `/k8s/<cluster>/agentops-identity/admin-emails`. 기본 관리자 이메일의 쉼표 구분 목록 |
 
-Identity는 첫 로그인에서 이메일이 `ADMIN_EMAILS`에 있거나 이메일 도메인이 가입 도메인에 있을 때만 사람을 만듭니다.
-둘 다 아니면 그 계정은 등록되지 않습니다. 가입 도메인은 배포 값이 아닙니다. 관리자가 AgentOps **설정 → 플랫폼 → 가입**에서 정하고
-Identity가 DB에 저장합니다. 제품 이름·저작권·계정 페이지 주소도 같은 방식으로 **설정 → 플랫폼 → 콘솔**에서 정합니다.
+Identity는 첫 로그인에서 이메일이 `ADMIN_EMAILS`에 있거나, 이메일 도메인이 가입 도메인에 있거나, 이메일이 가입 주소에 있을 때만
+사람을 만듭니다. 셋 다 아니면 그 계정은 등록되지 않습니다. 가입 도메인과 가입 주소는 배포 값이 아닙니다. 관리자가 AgentOps
+**설정 → 플랫폼 → 가입**에서 정하고 Identity가 DB에 저장합니다. 가입 주소는 협력사 직원처럼 도메인 전체를 열지 않고 한 사람만 받을 때 씁니다. 제품 이름·저작권·계정 페이지 주소도 같은 방식으로 **설정 → 플랫폼 → 콘솔**에서 정합니다.
 
 `gen_values.py`는 렌더 전에 다음을 검사합니다.
 
