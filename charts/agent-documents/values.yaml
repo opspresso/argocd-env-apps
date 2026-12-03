@@ -7,8 +7,12 @@ app:
     requests:
       cpu: 100m
       memory: 256Mi
+      ephemeral-storage: 256Mi
     limits:
       memory: 1Gi
+      # Office writes only into its working directory under /tmp, each file at most 32 MiB (RLIMIT_FSIZE). The limit
+      # bounds the total, so a document that keeps writing files evicts this Pod instead of filling the node's disk.
+      ephemeral-storage: 2Gi
   service:
     name: http
     port: 3000
