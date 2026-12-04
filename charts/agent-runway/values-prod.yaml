@@ -1,12 +1,12 @@
 app:
   configmap:
     data:
-      VERSION: v0.101.1
+      VERSION: v0.102.0
     enabled: true
   env:
   - name: ENV_HASH
-    value: 75563e30ad366c3042c0e367b61844be
+    value: e658b78cb5b0667d0650b78168abc1e5
   - name: VERSION
-    value: v0.101.1
+    value: v0.102.0
   image:
-    tag: v0.101.1
+    tag: v0.102.0
