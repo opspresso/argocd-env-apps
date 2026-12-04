@@ -215,7 +215,7 @@ app:
     - {{agent_forge.hostname}}
     httpRoute:
       enabled: true
-  # core_tier: the base replicas prefer the on-demand core nodes (terraform-env-demo 51-core-node-pool.tf), one per AZ.
+  # core_tier: the base replicas prefer the on-demand core nodes (terraform-env-demo 51-core.tf), one per AZ.
   # HPA growth and rollout surge spill over to Spot instead of waiting for core room.
 {%- if core_tier | default(false) %}
   tolerations:
@@ -287,7 +287,7 @@ app:
     # Seals the Git delegation grants Forge hands to its runs; it must differ from FORGE_CHECKPOINT_SECRET.
     - key: /k8s/{{cluster}}/agent-forge/git-delegation-secret
       name: FORGE_GIT_DELEGATION_SECRET
-    # Static scrape credential for /metrics, shared with Alloy and the ServiceMonitor.
+    # Static scrape credential for /metrics, shared with the ServiceMonitor.
     - key: /k8s/{{cluster}}/agent-forge/metrics-bearer-token
       name: METRICS_BEARER_TOKEN
   serviceMonitor:

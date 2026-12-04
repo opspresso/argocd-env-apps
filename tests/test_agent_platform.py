@@ -199,9 +199,18 @@ def test_namespace_registry_refresh_and_explicit_ingress(chart, platform):
     assert "agent-studio" in peers
     assert "istio-system" in peers
     if chart == "agent-studio":
-        assert {"agent-forge", "agent-knowledge"} <= peers
+        # No service calls Studio in-cluster: Documents uses its public host, Forge and Knowledge do not call it.
+        assert not peers & {"agent-forge", "agent-knowledge", "agent-documents"}
     # Forge admits its sandboxes on the sandbox port only (tests/test_workspace_kubernetes.py).
     assert "agent-forge-workspaces" not in peers
+
+
+@pytest.mark.parametrize("chart", ["agent-studio", "agent-memory", "agent-knowledge", "agent-forge", "agent-models",
+                                   "agent-runway", "agent-documents", "agentops"])
+def test_no_app_port_admits_the_log_shipper(chart):
+    # Alloy only ships logs (argocd-env-addons charts/alloy); its own policy lets it reach no app port.
+    for policy in (doc for doc in manifests(chart, "eks") if doc["kind"] == "NetworkPolicy"):
+        assert "addon-alloy" not in yaml.safe_dump(policy["spec"]), policy["metadata"]["name"]
 
 
 @pytest.mark.parametrize("chart,name", [("postgresql", "postgres")])

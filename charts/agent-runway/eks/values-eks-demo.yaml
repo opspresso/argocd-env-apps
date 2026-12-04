@@ -90,7 +90,7 @@ app:
     - runway.agrt.dev
     httpRoute:
       enabled: true
-  # core_tier: the base replicas prefer the on-demand core nodes (terraform-env-demo 51-core-node-pool.tf), one per AZ.
+  # core_tier: the base replicas prefer the on-demand core nodes (terraform-env-demo 51-core.tf), one per AZ.
   # HPA growth and rollout surge spill over to Spot instead of waiting for core room.
   tolerations:
     - key: opspresso.com/tier
@@ -187,7 +187,7 @@ raw:
 
               region: "ap-northeast-2"
               apiServer:
-                cidrs: ["172.20.0.1/32", "10.10.114.40/32", "10.10.149.55/32"]
+                cidrs: ["172.20.0.1/32"]
         syncPolicy:
           automated:
             prune: true

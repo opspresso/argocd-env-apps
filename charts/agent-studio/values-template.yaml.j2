@@ -54,7 +54,7 @@ app:
 {%- endfor %}
     httpRoute:
       enabled: true
-  # core_tier: the base replicas prefer the on-demand core nodes (terraform-env-demo 51-core-node-pool.tf), one per AZ.
+  # core_tier: the base replicas prefer the on-demand core nodes (terraform-env-demo 51-core.tf), one per AZ.
   # HPA growth and rollout surge spill over to Spot instead of waiting for core room.
 {%- if core_tier | default(false) %}
   tolerations:

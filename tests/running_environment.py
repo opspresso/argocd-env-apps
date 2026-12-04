@@ -9,14 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 def running_values(chart, platform, **changes):
     """The generated cluster values of the demo cluster; changes replace keys of its env file."""
     env = yaml.safe_load((ROOT / "env" / f"{platform}-demo.yaml").read_text())
-    env["agent_studio_maintenance"] = False
-    env["agent_documents_maintenance"] = False
-    env["agent_memory_maintenance"] = False
-    env["agent_knowledge_maintenance"] = False
-    env["agent_forge_maintenance"] = False
-    env["agent_models_maintenance"] = False
-    env["agent_runway_maintenance"] = False
-    env["rovr_maintenance"] = False
+    # Every <service>_maintenance switch stops one service. Reset all of them, not a list, so that a new service's
+    # switch cannot make the capacity and placement tests read the stopped release.
+    for key in env:
+        if key.endswith("_maintenance"):
+            env[key] = False
     env.update(changes)
     jinja = Environment(loader=FileSystemLoader(ROOT / "charts" / chart), undefined=StrictUndefined)
     return jinja.get_template("values-template.yaml.j2").render(env)

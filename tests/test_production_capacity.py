@@ -2,6 +2,7 @@
 from copy import deepcopy
 import math
 from pathlib import Path
+import re
 
 from test_agent_platform import resource
 import pytest
@@ -173,18 +174,52 @@ def test_knowledge_worker_growth_consumes_its_own_connections(monkeypatch):
         test_database_budget_covers_application_growth_and_rollout_overlap("eks")
 
 
-def test_delivery_maintenance_keeps_the_resumed_capacity_in_the_fixture(tmp_path, monkeypatch):
-    import running_environment
-    import yaml
+def maintenance_switches():
+    """Every <service>_maintenance switch a chart template reads, so a new service's switch is covered here at once."""
+    return sorted({switch for template in (ROOT / "charts").glob("*/values-template.yaml.j2")
+                   for switch in re.findall(r"\b[a-z_]+_maintenance\b", template.read_text())})
 
-    env = yaml.safe_load((ROOT / "env/eks-demo.yaml").read_text())
-    env["agent_runway_maintenance"] = True
-    (tmp_path / "env").mkdir()
-    (tmp_path / "env/eks-demo.yaml").write_text(yaml.safe_dump(env))
-    chart = tmp_path / "charts/agent-runway"
-    chart.mkdir(parents=True)
-    (chart / "values-template.yaml.j2").write_text((ROOT / "charts/agent-runway/values-template.yaml.j2").read_text())
-    monkeypatch.setattr(running_environment, "ROOT", tmp_path)
-    rendered = yaml.safe_load(running_environment.running_values("agent-runway", "eks"))
-    assert rendered["app"]["replicaCount"] == env["replicas"]
-    assert rendered["app"]["autoscaling"]["enabled"] is True
+
+@pytest.fixture
+def maintenance_environment(tmp_path, monkeypatch):
+    """Point running_values at a copy of env/eks-demo.yaml with the given switches on; the charts stay the same."""
+    import running_environment
+    from test_agent_platform import manifests
+
+    def turn_on(*switches):
+        env = yaml.safe_load((ROOT / "env/eks-demo.yaml").read_text())
+        env.update(dict.fromkeys(switches, True))
+        (tmp_path / "env").mkdir(exist_ok=True)
+        (tmp_path / "env/eks-demo.yaml").write_text(yaml.safe_dump(env))
+        if not (tmp_path / "charts").exists():
+            (tmp_path / "charts").symlink_to(ROOT / "charts")
+        monkeypatch.setattr(running_environment, "ROOT", tmp_path)
+        # Rendered manifests are cached per chart; a cached normal render would hide the switch.
+        manifests.cache_clear()
+
+    yield turn_on
+    manifests.cache_clear()
+
+
+def test_every_service_has_a_maintenance_switch():
+    assert {f"{chart.replace('-', '_')}_maintenance" for chart in AGENT_CHARTS + ("rovr",)} <= set(maintenance_switches())
+
+
+@pytest.mark.parametrize("switch", maintenance_switches())
+def test_running_values_render_the_resumed_release_while_a_service_is_in_maintenance(switch, maintenance_environment):
+    import running_environment
+
+    charts = [template.parent.name for template in (ROOT / "charts").glob("*/values-template.yaml.j2")
+              if switch in template.read_text()]
+    normal = {chart: running_environment.running_values(chart, "eks") for chart in charts}
+    maintenance_environment(switch)
+    for chart in charts:
+        assert running_environment.running_values(chart, "eks") == normal[chart], (switch, chart)
+
+
+def test_capacity_checks_pass_while_every_service_is_in_maintenance(maintenance_environment):
+    """The budget and rollout checks run before a maintenance stop is published, so they must read the resumed release."""
+    maintenance_environment(*maintenance_switches())
+    test_database_budget_covers_application_growth_and_rollout_overlap("eks")
+    for chart in charts_for("eks") + (("rovr",) if rovr_declared("eks") else ()):
+        test_rollouts_never_exceed_the_two_generations_in_the_budget(chart, "eks")

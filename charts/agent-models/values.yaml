@@ -103,16 +103,6 @@ app:
     enabled: true
     appPort:
       sameNamespace: true
-      from:
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: istio-system
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: addon-prometheus
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: addon-alloy
       namespaces:
       - agent-studio
       - agent-memory

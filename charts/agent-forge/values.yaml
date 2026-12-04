@@ -128,16 +128,6 @@ app:
     enabled: true
     appPort:
       sameNamespace: true
-      from:
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: istio-system
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: addon-prometheus
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: addon-alloy
       namespaces: [agent-studio]
     ingress:
       # Sandbox Pods reach only the model proxy port (service.extraPorts[sandbox]); 3000 answers /model/ with 404.

@@ -30,7 +30,6 @@
 모든 Agent 앱은 `.agrt.dev` 호스트 하나만 사용합니다. `AUTH_BASE_URL`(Studio는 `PUBLIC_BASE_URL`)과
 HTTPRoute는 같은 호스트를 가리킵니다. Memory는 `AUTH_ALLOWED_HOSTS`도 같은 호스트로 렌더합니다.
 프록시는 원래 `Host`를 전달해야 합니다.
-`trusted_proxy_cidrs`는 실제 프록시 hop에 맞춰 EKS VPC CIDR(`10.10.0.0/16`)을 사용합니다.
 
 ## 로그인과 모델 연결
 
@@ -121,7 +120,7 @@ Studio·Forge·Runway는 Identity에서 사용자의 Git token을 받습니다. 
 | Studio | version 17 | version 14–16: 시작할 때 자동으로 단계별 변환. 16→17은 사람 데이터를 지우므로 [Studio 데이터 가져오기](#studio-데이터-가져오기)를 먼저 끝냅니다 |
 | Memory | 현재 fingerprint | 기업 프로필 이전: `upgrade-enterprise-profile.mjs` 후 `upgrade-model-work.mjs`. 그 다음 기준선: `upgrade-model-work.mjs` |
 | Knowledge | 현재 fingerprint | v0.18.1, v0.19.0–v0.20.1: `node scripts/upgrade-platform-auth.mjs --apply` |
-| Forge | version 11 | v4–v10을 시작할 때 자동으로 단계별 확장 |
+| Forge | version 28 (v0.77.1) | v4–v27을 시작할 때 자동으로 단계별 확장. 기준은 agent-forge `src/infrastructure/database/schema.ts`의 `CHECK (version = N)`입니다 |
 
 Studio의 현재 schema는 `SELECT version FROM agent_studio_schema`로 확인합니다. 도구가 있는 서비스는 해당 image에서
 도구를 명시적으로 실행한 직후 새 버전을 시작합니다. 운영 DB reset은 데이터 유실이 허용될 때만 사용합니다.
@@ -181,6 +180,8 @@ python3 scripts/bootstrap_agent_platform.py --cluster eks-demo --apply
 - Models 인증 secret·암호화 키
 - Identity 인증 secret·암호화 키·조직 ID(`agentops-identity/auth-secret`, `encryption-key`, `organization-id`)
 - Identity client secret 일곱 개(`agentops-identity/client-secret-<client>`)
+- rovr 봉인 키(`rovr/secret-key`). 대상 클러스터 env에 `rovr`가 있을 때만 복사하며, 그때는 원본에도 있어야 합니다.
+  rovr DB의 구독 token·GitHub 사용자 token·로그인 상태를 이 키로 봉인합니다.
 
 원본에 값이 하나라도 없거나 대상에 다른 값이 이미 있으면 쓰기 전에 중단합니다. 값은 출력하지 않습니다.
 
@@ -268,8 +269,10 @@ Forge는 Identity에서 사용자의 Git token을 받습니다. Run에 넘기는
 HTTPRoute backend, Studio 서비스 연결, callback, ticker와 지표 수집도 이 포트를 사용합니다.
 앱 ingress는 해당 플랫폼 Gateway, 수집기, 같은 namespace와 명시된 서비스 peer만 허용합니다.
 EKS의 Gateway 출발 Pod는 `istio-system` namespace의 `istio-ingressgateway`입니다.
-Studio에는 Forge·Knowledge·Documents namespace의 연결, Forge에는 Sandbox의 인증된 Gateway 연결, Models에는 네 소비 서비스의
+Studio에는 다른 서비스 namespace의 연결을 허용하지 않습니다. Documents는 Studio를 공개 host로 부르고, Forge·Knowledge는 Studio를
+부르지 않습니다. Forge에는 Sandbox의 인증된 Gateway 연결, Models에는 네 소비 서비스의
 연결, Documents에는 Studio·AgentOps namespace의 연결을 허용합니다. Sandbox는 Models에 직접 연결하지 않고 Forge Gateway를 거칩니다.
+수집기는 Prometheus입니다. Alloy는 로그만 보내므로 앱 포트에 연결하지 않습니다.
 신뢰된 control-plane의 외부 LLM·MCP egress는 기존 동작을 유지합니다.
 Sandbox는 별도 기본 거부 정책으로 DNS·public HTTP/HTTPS·Forge Pod 포트만 허용합니다.
 
@@ -452,8 +455,8 @@ chart가 렌더하는 환경 변수의 뜻은 agent-documents README의 [운영�
 ## Agent Runway
 
 EKS에만 배포한다(`env/<cluster>.yaml`의 `agent_runway`). 운영 클러스터 `eks-demo`에서 `runway.agrt.dev`로 제공한다.
-Runway는 Pod Identity로 Secrets Manager·STS·EKS를 호출한다. 계약은 `agent-platform`의 `docs/DELIVERY_RESOURCES.md`, AWS 리소스는 `terraform-env-demo`의
-`terraform-env-opsp/demo/8-agent-runway`가 소유한다.
+Runway는 Pod Identity로 Secrets Manager·STS·EKS를 호출한다. 계약은 `agent-platform`의 `docs/DELIVERY_RESOURCES.md`, AWS 리소스는
+`terraform-env-opsp`의 `demo/8-agent-runway`가 소유한다.
 
 | Application | namespace | 내용 |
 | --- | --- | --- |
@@ -466,8 +469,10 @@ Runway는 Pod Identity로 Secrets Manager·STS·EKS를 호출한다. 계약은 `
   Runway의 Identity client secret `agentops-identity/client-secret-runway`는 bootstrap이 만든다.
 - 테넌트 앱의 namespace `app-<project>-<env>`와 그 안의 SA `app`, SecretStore `agent-runway`, ExternalSecret `app-env`,
   NetworkPolicy, ResourceQuota, Deployment는 `argocd-env-projects`의 `charts/app`이 만든다. Agent Runway가
-  `projects/<project>/<env>/app.yaml`을 쓰면 `argocd-env-addons`의 ApplicationSet `projects`가 Application을 만든다
-  (`agent-platform`의 `docs/APP_DELIVERY.md`).
+  `projects/<project>/<env>/app.yaml`을 쓰면 ApplicationSet `projects`가 Application을 만든다
+  (`agent-platform`의 `docs/APP_DELIVERY.md`). ApplicationSet `projects`와 `project-resources`는 이 저장소의
+  `charts/agent-runway`가 `env/<cluster>.yaml`의 `app_delivery`로 렌더한다. `Delete=false,Prune=false`라서 Agent Runway를
+  지워도 테넌트 Application과 앱 데이터는 남는다.
 - 테넌트 앱은 Secret `app-env`를 `envFrom`으로 읽는다. SecretStore는 `agent-runway-tenant-secrets` 역할을
   session tag `delivery-project`·`delivery-env`로 assume하므로 다른 Project 경로는 AWS가 거부한다.
 - Runway는 `agent_runway.delivery`의 namespace(`app-delivery`)에 Argo Workflows Workflow를 제출한다. 그래서 Runway Pod는

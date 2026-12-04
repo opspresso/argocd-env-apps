@@ -227,6 +227,13 @@ class TestUpdateVersions:
             {"version": "v1.2.3", "updated": "2026-01-02T03:04:05"}
         ]
 
+    def test_records_utc_with_its_offset(self, root):
+        chart.update_versions(root, "demo-app", "alpha", "v1.2.3", action="approved")
+
+        docs = self.read(root)
+        for timestamp in (docs["approved"], docs["items"][0]["updated"]):
+            assert datetime.datetime.fromisoformat(timestamp).utcoffset() == datetime.timedelta(0)
+
     def test_records_new_versions_newest_first(self, root):
         chart.update_versions(root, "demo-app", "alpha", "v1.2.3", now=self.now())
         chart.update_versions(root, "demo-app", "alpha", "v1.2.4", now=self.now())

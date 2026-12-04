@@ -51,7 +51,7 @@ postgresql:
   primary:
 
     # Every deployed app with a `pool-postgres` resource shares this database, so a restart stops all of them.
-    # It runs only on the on-demand core nodes (terraform-env-demo 51-core-node-pool.tf); its EBS volume picks the AZ.
+    # It runs only on the on-demand core nodes (terraform-env-demo 51-core.tf); its EBS volume picks the AZ.
     tolerations:
       - key: opspresso.com/tier
         operator: Equal

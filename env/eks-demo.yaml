@@ -15,14 +15,12 @@ hostname:
   internal: demo-in.opsp.dev
   public: demo.opsp.dev
   this: demo-0.opsp.dev
-trusted_proxy_cidrs:
-- 10.10.0.0/16
 
 # Capacity
 replicas: 1
 autoscaling: true
 resources: true
-# Critical services run on the on-demand core NodePools (terraform-env-demo demo/6-eks-node/51-core-node-pool.tf):
+# Critical services run on the on-demand core NodePools (terraform-env-demo demo/6-eks-node/51-core.tf):
 # PostgreSQL requires them, the Agent services and rovr prefer them.
 core_tier: true
 
@@ -161,6 +159,9 @@ app_delivery:
   domain: apps.rovr.dev
   # No list of environments lives here: Agent Runway owns them (its console), and every projects/<slug>/<env>
   # directory it writes in argocd-env-projects gets an Application.
-  # The Kubernetes API server (Service IP and control plane endpoints) that Delivery runner Pods may reach.
-  # Check after a control plane change: kubectl get endpointslices -n default -l kubernetes.io/service-name=kubernetes
-  api_server_cidrs: [172.20.0.1/32, 10.10.114.40/32, 10.10.149.55/32]
+  # The Kubernetes API that Delivery runner Pods may reach on 443: the Argo executor reports step results there.
+  # Only the Service IP of `kubernetes` (default namespace), the first address of the service CIDR (terraform-env-demo
+  # demo/5-eks/30-eks.tf service_ipv4_cidr); it stays the same when the control plane changes. Pods call this address,
+  # and the network policy agent admits them with this rule alone: Alloy (argocd-env-addons) lists Pods through the API
+  # with only this address allowed. Do not add the control plane endpoint IPs; they change with the control plane.
+  api_server_cidrs: [172.20.0.1/32]
