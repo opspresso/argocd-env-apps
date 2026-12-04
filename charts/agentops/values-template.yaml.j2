@@ -163,6 +163,39 @@ app:
       pdb:
         enabled: true
         maxUnavailable: 1
+      # Workloads start from the chart defaults, not from the console above, so Identity repeats the core_tier
+      # placement and the spread: sign-in and token issuance must survive the loss of one node.
+{%- if core_tier | default(false) %}
+      tolerations:
+        - key: opspresso.com/tier
+          operator: Equal
+          value: core
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: opspresso.com/tier
+                    operator: In
+                    values: [core]
+{%- endif %}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: agentops-identity
+          matchLabelKeys: [pod-template-hash]
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: agentops-identity
+          matchLabelKeys: [pod-template-hash]
       automountServiceAccountToken: false
       podLabels:
         sidecar.istio.io/inject: 'true'
