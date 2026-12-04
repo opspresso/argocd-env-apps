@@ -455,8 +455,8 @@ chart가 렌더하는 환경 변수의 뜻은 agent-documents README의 [운영�
 ## Agent Runway
 
 EKS에만 배포한다(`env/<cluster>.yaml`의 `agent_runway`). 운영 클러스터 `eks-demo`에서 `runway.agrt.dev`로 제공한다.
-Runway는 Pod Identity로 Secrets Manager·STS·EKS를 호출한다. 계약은 `agent-platform`의 `docs/DELIVERY_RESOURCES.md`, AWS 리소스는 `terraform-env-demo`의
-`terraform-env-opsp/demo/8-agent-runway`가 소유한다.
+Runway는 Pod Identity로 Secrets Manager·STS·EKS를 호출한다. 계약은 `agent-platform`의 `docs/DELIVERY_RESOURCES.md`, AWS 리소스는
+`terraform-env-opsp`의 `demo/8-agent-runway`가 소유한다.
 
 | Application | namespace | 내용 |
 | --- | --- | --- |
