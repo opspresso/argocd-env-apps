@@ -101,8 +101,14 @@ def production_resource_errors(manifests):
         context = container.get("securityContext") or {}
         if not isinstance(context, dict):
             return
-        if context.get("runAsNonRoot", pod_context.get("runAsNonRoot")) is True and \
-                context.get("runAsUser", pod_context.get("runAsUser")) is None:
+
+        def effective(key):
+            # A container field that is absent or null is unset, so the Pod field applies.
+            value = context.get(key)
+            return pod_context.get(key) if value is None else value
+
+        uid = effective("runAsUser")
+        if effective("runAsNonRoot") is True and (not isinstance(uid, int) or isinstance(uid, bool) or uid < 0):
             errors.append(f"{owner} {location} enforces runAsNonRoot without a numeric runAsUser")
 
     def pod(spec, owner, path):

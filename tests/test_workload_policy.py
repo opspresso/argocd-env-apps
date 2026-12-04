@@ -28,6 +28,10 @@ class WorkloadPolicyTests(unittest.TestCase):
             ({"runAsNonRoot": True, "runAsUser": 999}, {}, True),
             ({}, {"runAsNonRoot": False}, True),
             ({}, {}, True),
+            ({"runAsNonRoot": True, "runAsUser": 100}, {"runAsNonRoot": None, "runAsUser": None}, True),
+            ({}, {"runAsNonRoot": True, "runAsUser": "app"}, False),
+            ({}, {"runAsNonRoot": True, "runAsUser": True}, False),
+            ({}, {"runAsNonRoot": True, "runAsUser": 100.5}, False),
         ]:
             with self.subTest(pod=pod_context, container=container_context):
                 spec = {"template": {"spec": {"securityContext": pod_context,
