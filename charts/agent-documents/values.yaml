@@ -3,6 +3,13 @@ app:
   image:
     repository: 396608815058.dkr.ecr.ap-northeast-2.amazonaws.com/agent-documents
     tag: v0.1.0
+  # The image's USER is the name node. The app chart's container default sets runAsNonRoot, which the kubelet can
+  # enforce only with numeric IDs: these are the IDs the running container reports (Pod status
+  # containerStatuses[].user). The office worker applies its own Landlock and seccomp filters; RuntimeDefault allows
+  # every syscall they need (containerd 2.2 default profile, unchanged by Bottlerocket except io_uring).
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
   resources:
     requests:
       cpu: 100m
@@ -140,6 +147,10 @@ app:
       image: pgvector/pgvector:0.8.6-pg18-trixie
       imagePullSecrets: []
       containerName: bootstrap
+      # The PostgreSQL image runs as root, unlike the app: without these, the Job would take the app's security
+      # contexts (UID 1000, runAsNonRoot), which this image has not been checked against.
+      podSecurityContext: {}
+      securityContext: {}
       resources:
         requests:
           cpu: 50m
