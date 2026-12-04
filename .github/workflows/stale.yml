@@ -4,12 +4,18 @@ on:
   schedule:
     - cron: "0 22 * * *"
 
+# The token can label, comment on and close issues and pull requests, and keep the action's state in the Actions
+# cache. It cannot write repository contents.
+permissions:
+  actions: write
+  issues: write
+  pull-requests: write
+
 jobs:
   stale:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/stale@v11
-        id: stale
         with:
           stale-issue-message: |
             This issue is stale because it has been open 7 days with no activity.
@@ -17,5 +23,3 @@ jobs:
           days-before-stale: 7
           days-before-close: 3
           exempt-issue-labels: "blocked,must,should,keep"
-      - name: Print outputs
-        run: echo ${{ join(steps.stale.outputs.*, ',') }}
