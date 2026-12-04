@@ -120,7 +120,7 @@ Studio·Forge·Runway는 Identity에서 사용자의 Git token을 받습니다. 
 | Studio | version 17 | version 14–16: 시작할 때 자동으로 단계별 변환. 16→17은 사람 데이터를 지우므로 [Studio 데이터 가져오기](#studio-데이터-가져오기)를 먼저 끝냅니다 |
 | Memory | 현재 fingerprint | 기업 프로필 이전: `upgrade-enterprise-profile.mjs` 후 `upgrade-model-work.mjs`. 그 다음 기준선: `upgrade-model-work.mjs` |
 | Knowledge | 현재 fingerprint | v0.18.1, v0.19.0–v0.20.1: `node scripts/upgrade-platform-auth.mjs --apply` |
-| Forge | version 11 | v4–v10을 시작할 때 자동으로 단계별 확장 |
+| Forge | version 28 (v0.77.1) | v4–v27을 시작할 때 자동으로 단계별 확장. 기준은 agent-forge `src/infrastructure/database/schema.ts`의 `CHECK (version = N)`입니다 |
 
 Studio의 현재 schema는 `SELECT version FROM agent_studio_schema`로 확인합니다. 도구가 있는 서비스는 해당 image에서
 도구를 명시적으로 실행한 직후 새 버전을 시작합니다. 운영 DB reset은 데이터 유실이 허용될 때만 사용합니다.
@@ -467,8 +467,10 @@ Runway는 Pod Identity로 Secrets Manager·STS·EKS를 호출한다. 계약은 `
   Runway의 Identity client secret `agentops-identity/client-secret-runway`는 bootstrap이 만든다.
 - 테넌트 앱의 namespace `app-<project>-<env>`와 그 안의 SA `app`, SecretStore `agent-runway`, ExternalSecret `app-env`,
   NetworkPolicy, ResourceQuota, Deployment는 `argocd-env-projects`의 `charts/app`이 만든다. Agent Runway가
-  `projects/<project>/<env>/app.yaml`을 쓰면 `argocd-env-addons`의 ApplicationSet `projects`가 Application을 만든다
-  (`agent-platform`의 `docs/APP_DELIVERY.md`).
+  `projects/<project>/<env>/app.yaml`을 쓰면 ApplicationSet `projects`가 Application을 만든다
+  (`agent-platform`의 `docs/APP_DELIVERY.md`). ApplicationSet `projects`와 `project-resources`는 이 저장소의
+  `charts/agent-runway`가 `env/<cluster>.yaml`의 `app_delivery`로 렌더한다. `Delete=false,Prune=false`라서 Agent Runway를
+  지워도 테넌트 Application과 앱 데이터는 남는다.
 - 테넌트 앱은 Secret `app-env`를 `envFrom`으로 읽는다. SecretStore는 `agent-runway-tenant-secrets` 역할을
   session tag `delivery-project`·`delivery-env`로 assume하므로 다른 Project 경로는 AWS가 거부한다.
 - Runway는 `agent_runway.delivery`의 namespace(`app-delivery`)에 Argo Workflows Workflow를 제출한다. 그래서 Runway Pod는
