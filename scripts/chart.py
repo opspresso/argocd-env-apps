@@ -64,10 +64,11 @@ def discover_phases(root, project):
 def update_versions(root, project, phase, version, action="", now=None):
     """Record the version in versions-<phase>.json, keeping entries unique.
 
-    Items are newest first and trimmed to the MAX_VERSIONS most recent.
+    Items are newest first and trimmed to the MAX_VERSIONS most recent. Times are UTC with their offset, so
+    entries written by CI and by a local run compare correctly.
     """
     filepath = versions_path(root, project, phase)
-    timestamp = (now or datetime.datetime.now()).isoformat()
+    timestamp = (now or datetime.datetime.now(datetime.timezone.utc)).isoformat()
 
     if os.path.exists(filepath):
         with open(filepath, "r") as file:
