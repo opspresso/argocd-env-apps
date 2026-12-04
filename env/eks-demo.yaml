@@ -15,8 +15,6 @@ hostname:
   internal: demo-in.opsp.dev
   public: demo.opsp.dev
   this: demo-0.opsp.dev
-trusted_proxy_cidrs:
-- 10.10.0.0/16
 
 # Capacity
 replicas: 1

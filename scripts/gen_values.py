@@ -3,7 +3,6 @@
 
 import argparse
 import os
-from ipaddress import ip_network
 import yaml
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
@@ -91,16 +90,9 @@ def gen_values(t, reponame, platform=PLATFORM):
                         raise ValueError("{} {} must be a boolean".format(env_path, key))
                 validate_agent_oidc(v)
                 validate_agentops_identity(v)
-                proxies = v.get("trusted_proxy_cidrs", [])
-                if not isinstance(proxies, list):
-                    raise ValueError("{} trusted_proxy_cidrs must be a list".format(env_path))
-                for proxy in proxies:
-                    if not isinstance(proxy, str):
-                        raise ValueError("{} trusted_proxy_cidrs must contain IP/CIDR strings".format(env_path))
-                    try:
-                        ip_network(proxy, strict=False)
-                    except ValueError as error:
-                        raise ValueError("{} trusted_proxy_cidrs must contain valid IP/CIDR ranges".format(env_path)) from error
+                # No service reads client-IP trust any more; a value here would look effective and change nothing.
+                if "trusted_proxy_cidrs" in v:
+                    raise ValueError("{} trusted_proxy_cidrs is not supported; no service reads it".format(env_path))
                 metrics = v.get("metrics")
                 if metrics is not None and (
                     not isinstance(metrics, dict)

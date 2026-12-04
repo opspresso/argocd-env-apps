@@ -30,7 +30,6 @@
 모든 Agent 앱은 `.agrt.dev` 호스트 하나만 사용합니다. `AUTH_BASE_URL`(Studio는 `PUBLIC_BASE_URL`)과
 HTTPRoute는 같은 호스트를 가리킵니다. Memory는 `AUTH_ALLOWED_HOSTS`도 같은 호스트로 렌더합니다.
 프록시는 원래 `Host`를 전달해야 합니다.
-`trusted_proxy_cidrs`는 실제 프록시 hop에 맞춰 EKS VPC CIDR(`10.10.0.0/16`)을 사용합니다.
 
 ## 로그인과 모델 연결
 
