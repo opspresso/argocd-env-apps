@@ -18,6 +18,23 @@ class WorkloadPolicyTests(unittest.TestCase):
         self.assertEqual(len(policy_errors(cron, "eks")), 3)
         self.assertEqual(len(policy_errors(analysis, "eks")), 3)
 
+    def test_eks_requires_a_numeric_user_wherever_runasnonroot_is_enforced(self):
+        resources = {"requests": {"cpu": "10m", "memory": "16Mi"}, "limits": {"memory": "32Mi"}}
+        for pod_context, container_context, allowed in [
+            ({}, {"runAsNonRoot": True}, False),
+            ({"runAsNonRoot": True}, {}, False),
+            ({}, {"runAsNonRoot": True, "runAsUser": 100}, True),
+            ({"runAsUser": 65532}, {"runAsNonRoot": True}, True),
+            ({"runAsNonRoot": True, "runAsUser": 999}, {}, True),
+            ({}, {"runAsNonRoot": False}, True),
+            ({}, {}, True),
+        ]:
+            with self.subTest(pod=pod_context, container=container_context):
+                spec = {"template": {"spec": {"securityContext": pod_context,
+                                              "containers": [{"name": "app", "resources": resources, "securityContext": container_context}]}}}
+                errors = policy_errors(manifest("Deployment", spec), "eks")
+                self.assertEqual(not errors, allowed, errors)
+
     def test_eks_quantity_suffixes_are_case_sensitive(self):
         for memory, valid in [("128Ki", True), ("128ki", False), ("1K", False), ("1k", True), ("1e6", True)]:
             resources = {"requests": {"cpu": "100m", "memory": memory}, "limits": {"memory": "256Mi"}}

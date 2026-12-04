@@ -1,4 +1,4 @@
-"""local omits compute reservations; EKS requires explicit resource budgets."""
+"""local omits compute reservations; EKS requires explicit resource budgets and numeric non-root users."""
 
 from pathlib import Path
 
@@ -95,12 +95,23 @@ def production_resource_errors(manifests):
             value = value.get(key)
         return value
 
+    def user(container, pod_context, owner, location):
+        # The kubelet enforces runAsNonRoot only with a numeric user. An image whose USER is a name (app, node) fails
+        # to start with "image has non-numeric user", which a render cannot see, so the user ID must be in the spec.
+        context = container.get("securityContext") or {}
+        if not isinstance(context, dict):
+            return
+        if context.get("runAsNonRoot", pod_context.get("runAsNonRoot")) is True and \
+                context.get("runAsUser", pod_context.get("runAsUser")) is None:
+            errors.append(f"{owner} {location} enforces runAsNonRoot without a numeric runAsUser")
+
     def pod(spec, owner, path):
         if spec is None:
             return
         if not isinstance(spec, dict):
             errors.append(f"{owner} {path} must be a Pod spec object")
             return
+        pod_context = spec.get("securityContext") if isinstance(spec.get("securityContext"), dict) else {}
         for field in ("containers", "initContainers"):
             containers = spec.get(field) or []
             if not isinstance(containers, list):
@@ -112,6 +123,7 @@ def production_resource_errors(manifests):
                     errors.append(f"{owner} {location} must be a container object")
                 else:
                     budget(container.get("resources"), owner, location + ".resources")
+                    user(container, pod_context, owner, location)
 
     for document in yaml.safe_load_all(manifests):
         if not document or document.get("kind") == "CustomResourceDefinition":
