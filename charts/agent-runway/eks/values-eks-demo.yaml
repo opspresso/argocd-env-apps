@@ -187,7 +187,7 @@ raw:
 
               region: "ap-northeast-2"
               apiServer:
-                cidrs: ["172.20.0.1/32", "10.10.114.40/32", "10.10.149.55/32"]
+                cidrs: ["172.20.0.1/32"]
         syncPolicy:
           automated:
             prune: true

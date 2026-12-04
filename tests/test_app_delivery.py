@@ -1,3 +1,4 @@
+from ipaddress import ip_address, ip_network
 from pathlib import Path
 import re
 import unittest
@@ -75,6 +76,21 @@ class AppDeliveryProfileTests(unittest.TestCase):
                 self.assertEqual(chart["helm"]["releaseName"], "{{ .resourceName }}")
                 self.assertEqual(repository["ref"], "values")
                 self.assertEqual(template["spec"]["destination"]["namespace"], "app-{{ index .path.segments 1 }}-{{ index .path.segments 2 }}")
+
+    def test_runner_pods_reach_only_the_kubernetes_service_ip(self):
+        # The control plane endpoint IPs change with the control plane, so an allowlist of them drifts.
+        # 172.20.0.0/16 is the service CIDR of terraform-env-demo demo/5-eks/30-eks.tf.
+        services = ip_network("172.20.0.0/16")
+        for context in self.contexts():
+            values = rendered_values(context["cluster"])
+            application = resource(values, "Application", "app-delivery")
+            cidrs = application["spec"]["source"]["helm"]["valuesObject"]["apiServer"]["cidrs"]
+            with self.subTest(cluster=context["cluster"]):
+                self.assertTrue(cidrs)
+                for cidr in cidrs:
+                    network = ip_network(cidr)
+                    self.assertEqual(network.num_addresses, 1, cidr)
+                    self.assertIn(ip_address(network.network_address), services, cidr)
 
 
 if __name__ == "__main__":
