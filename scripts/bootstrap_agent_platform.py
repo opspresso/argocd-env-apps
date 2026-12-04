@@ -43,6 +43,9 @@ CONTINUITY = (
     "agentops-identity/auth-secret", "agentops-identity/encryption-key", "agentops-identity/organization-id",
     *(f"agentops-identity/client-secret-{client}" for client in IDENTITY_CLIENTS),
 )
+# rovr's database (on the same PostgreSQL) holds subscription tokens, GitHub user tokens and sign-in state sealed with
+# this key. Copied only when the target cluster declares rovr; the source must then have it.
+ROVR_CONTINUITY = ("rovr/secret-key",)
 
 # Identity parameters that people decide. argocd-env-addons install/eks/secrets.sh creates the Dex client
 # (agentops-identity/oidc-client-id and oidc-client-secret). Git hosts and their client secrets are installation
@@ -50,9 +53,10 @@ CONTINUITY = (
 IDENTITY_PROVIDED = ("admin-emails",)
 
 
-# rovr parameters that come from the GitHub App and model providers, never generated.
+# rovr parameters that come from the GitHub App, never generated. Accounts connect their own model subscriptions in
+# rovr; the platform holds no provider key.
 ROVR_PROVIDED = ("github-app-id", "github-app-private-key", "github-client-id", "github-client-secret",
-                 "github-webhook-secret", "anthropic-api-key")
+                 "github-webhook-secret")
 
 
 def parameter_values(prefix, existing, delivery=False, rovr=False, documents=False):
@@ -100,7 +104,8 @@ def parameter_values(prefix, existing, delivery=False, rovr=False, documents=Fal
         values[f"{prefix}/rovr/database-url"] = (
             f"postgresql://rovr:{quote(password, safe='')}"
             "@postgres.agent-studio.svc.cluster.local:5432/rovr?sslmode=disable")
-        # secret-key seals the provider keys accounts store; replacing it makes them unreadable.
+        # secret-key seals the subscription tokens, GitHub user tokens and sign-in state that rovr stores; replacing
+        # it makes them unreadable (ROVR_CONTINUITY).
         for path in ("rovr/session-secret", "rovr/run-token-secret", "rovr/metrics-bearer-token", "rovr/secret-key"):
             secret(path)
     return values
@@ -121,19 +126,20 @@ def read_parameters(region, names):
     return values
 
 
-def continuity_values(region, source, prefix):
-    """Source values for CONTINUITY, keyed by target path; every source value must exist."""
-    names = [f"/k8s/{source}/{path}" for path in CONTINUITY]
+def continuity_values(region, source, prefix, rovr=False):
+    """Source values for CONTINUITY (and ROVR_CONTINUITY with rovr), keyed by target path; every source value must exist."""
+    paths = (*CONTINUITY, *(ROVR_CONTINUITY if rovr else ()))
+    names = [f"/k8s/{source}/{path}" for path in paths]
     values = read_parameters(region, names)
     missing = [name for name in names if name not in values]
     if missing:
         raise RuntimeError("Source cluster lacks continuity parameters: " + ", ".join(missing))
-    return {f"{prefix}/{path}": values[f"/k8s/{source}/{path}"] for path in CONTINUITY}
+    return {f"{prefix}/{path}": values[f"/k8s/{source}/{path}"] for path in paths}
 
 
 def bootstrap(cluster, region, apply=False, copy_from=None, delivery=False, rovr=False, documents=False):
     prefix = f"/k8s/{cluster}"
-    copied = continuity_values(region, copy_from, prefix) if copy_from else {}
+    copied = continuity_values(region, copy_from, prefix, rovr) if copy_from else {}
     names = list(dict.fromkeys([*parameter_values(prefix, {}, delivery, rovr, documents), *copied]))
     existing = read_parameters(region, names)
     desired = {**parameter_values(prefix, {**copied, **existing}, delivery, rovr, documents), **copied}
@@ -151,7 +157,7 @@ def bootstrap(cluster, region, apply=False, copy_from=None, delivery=False, rovr
     print("Prepare the Identity bootstrap administrators: "
           + ", ".join(f"{prefix}/agentops-identity/{name}" for name in IDENTITY_PROVIDED))
     if rovr:
-        print("Prepare from the rovr GitHub App and model providers: "
+        print("Prepare from the rovr GitHub App: "
               + ", ".join(f"{prefix}/rovr/{name}" for name in ROVR_PROVIDED))
     return 0 if apply or not missing else 1
 
@@ -161,7 +167,8 @@ def main():
     parser.add_argument("--cluster", required=True)
     parser.add_argument("--apply", action="store_true", help="Create missing secrets; never overwrite")
     parser.add_argument("--copy-from", metavar="CLUSTER",
-                        help="Copy data-continuity values (keys, Identity organization and clients) from this cluster")
+                        help="Copy data-continuity values (keys, Identity organization and clients, and rovr's sealing key "
+                             "when rovr is declared) from this cluster")
     args = parser.parse_args()
     if args.copy_from == args.cluster:
         parser.error("--copy-from must name a different cluster")

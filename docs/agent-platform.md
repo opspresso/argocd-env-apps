@@ -180,6 +180,8 @@ python3 scripts/bootstrap_agent_platform.py --cluster eks-demo --apply
 - Models 인증 secret·암호화 키
 - Identity 인증 secret·암호화 키·조직 ID(`agentops-identity/auth-secret`, `encryption-key`, `organization-id`)
 - Identity client secret 일곱 개(`agentops-identity/client-secret-<client>`)
+- rovr 봉인 키(`rovr/secret-key`). 대상 클러스터 env에 `rovr`가 있을 때만 복사하며, 그때는 원본에도 있어야 합니다.
+  rovr DB의 구독 token·GitHub 사용자 token·로그인 상태를 이 키로 봉인합니다.
 
 원본에 값이 하나라도 없거나 대상에 다른 값이 이미 있으면 쓰기 전에 중단합니다. 값은 출력하지 않습니다.
 

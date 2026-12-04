@@ -141,6 +141,25 @@ def test_copy_from_requires_every_source_value_before_any_write():
     assert all(call.args[2] == "batch-get-secret-value" for call in aws.call_args_list)
 
 
+def test_copy_from_keeps_the_rovr_sealing_key_for_a_cluster_with_rovr():
+    existing = {**source_values(), f"{SOURCE}/rovr/secret-key": "source-rovr-key"}
+    with patch.object(bootstrap, "aws", side_effect=fake_secrets(existing)) as aws:
+        assert bootstrap.bootstrap("eks-demo", "ap-northeast-2", apply=True, copy_from="eks-demo-a", rovr=True) == 0
+    writes = {call.kwargs["payload"]["Name"]: call.kwargs["payload"]["SecretString"] for call in aws.call_args_list
+              if call.args[2] == "create-secret"}
+    # A new key would leave the sealed tokens in the moved rovr database unreadable.
+    assert writes[f"{TARGET}/rovr/secret-key"] == "source-rovr-key"
+
+
+def test_copy_from_requires_the_rovr_sealing_key_only_for_a_cluster_with_rovr():
+    with patch.object(bootstrap, "aws", side_effect=fake_secrets(source_values())) as aws:
+        with pytest.raises(RuntimeError, match="rovr/secret-key"):
+            bootstrap.bootstrap("eks-demo", "ap-northeast-2", apply=True, copy_from="eks-demo-a", rovr=True)
+    assert all(call.args[2] == "batch-get-secret-value" for call in aws.call_args_list)
+    with patch.object(bootstrap, "aws", side_effect=fake_secrets(source_values())):
+        assert bootstrap.bootstrap("eks-demo", "ap-northeast-2", apply=True, copy_from="eks-demo-a") == 0
+
+
 def test_delivery_clusters_get_pool_credentials_with_a_matching_admin_url(capsys):
     with patch.object(bootstrap, "aws", side_effect=fake_secrets({})) as aws:
         assert bootstrap.bootstrap("eks-demo", "ap-northeast-2", apply=True, delivery=True) == 0
@@ -172,10 +191,11 @@ def test_rovr_clusters_get_generated_secrets_and_a_matching_database_url(capsys)
     assert f"{prefix}/rovr/postgres-password" not in writes
     for name in ("session-secret", "run-token-secret", "metrics-bearer-token", "secret-key"):
         assert len(writes[f"{prefix}/rovr/{name}"]) >= 32
-    # GitHub App and provider credentials are prepared by people, never generated.
-    assert not any(name.endswith(("github-app-id", "github-client-secret", "anthropic-api-key")) for name in writes)
+    # GitHub App credentials are prepared by people, never generated. Accounts bring their own model subscriptions.
+    assert not any(name.endswith(("github-app-id", "github-client-secret")) for name in writes)
     output = capsys.readouterr().out
     assert f"{prefix}/rovr/github-app-private-key" in output
+    assert "anthropic-api-key" not in output
     assert "pw:/@" not in output
 
 
