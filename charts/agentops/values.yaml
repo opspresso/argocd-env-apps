@@ -100,21 +100,12 @@ app:
     enabled: true
     region: ap-northeast-2
   automountServiceAccountToken: false
-  # Only the ingress gateway and the collectors reach AgentOps; no service calls it.
+  # values-template.yaml.j2 sets who may reach the app port (appPort) in every environment: the ingress gateway and
+  # the platform services that call Identity. This file keeps only the other ingress rules.
   networkPolicy:
     enabled: true
     appPort:
       sameNamespace: true
-      from:
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: istio-system
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: addon-prometheus
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: addon-alloy
     ingress:
     # Prometheus scrapes the Istio sidecar's Envoy stats on 15090 (PodMonitor istio-system/istio-sidecars).
     - from:

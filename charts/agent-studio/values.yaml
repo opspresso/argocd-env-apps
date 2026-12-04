@@ -215,14 +215,10 @@ app:
       - namespaceSelector:
           matchLabels:
             kubernetes.io/metadata.name: addon-prometheus
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: addon-alloy
+      # In-cluster callers of the Studio API. Documents, Forge and Knowledge reach Studio through its public host
+      # (the ingress gateway), not in-cluster.
       namespaces:
       - agent-studio
-      - agent-forge
-      - agent-knowledge
-      - agent-documents
     ingress:
     # Prometheus scrapes the Istio sidecar's Envoy stats on 15090 (PodMonitor istio-system/istio-sidecars).
     - from:

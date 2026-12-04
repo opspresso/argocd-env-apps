@@ -269,8 +269,10 @@ Forge는 Identity에서 사용자의 Git token을 받습니다. Run에 넘기는
 HTTPRoute backend, Studio 서비스 연결, callback, ticker와 지표 수집도 이 포트를 사용합니다.
 앱 ingress는 해당 플랫폼 Gateway, 수집기, 같은 namespace와 명시된 서비스 peer만 허용합니다.
 EKS의 Gateway 출발 Pod는 `istio-system` namespace의 `istio-ingressgateway`입니다.
-Studio에는 Forge·Knowledge·Documents namespace의 연결, Forge에는 Sandbox의 인증된 Gateway 연결, Models에는 네 소비 서비스의
+Studio에는 다른 서비스 namespace의 연결을 허용하지 않습니다. Documents는 Studio를 공개 host로 부르고, Forge·Knowledge는 Studio를
+부르지 않습니다. Forge에는 Sandbox의 인증된 Gateway 연결, Models에는 네 소비 서비스의
 연결, Documents에는 Studio·AgentOps namespace의 연결을 허용합니다. Sandbox는 Models에 직접 연결하지 않고 Forge Gateway를 거칩니다.
+수집기는 Prometheus입니다. Alloy는 로그만 보내므로 앱 포트에 연결하지 않습니다.
 신뢰된 control-plane의 외부 LLM·MCP egress는 기존 동작을 유지합니다.
 Sandbox는 별도 기본 거부 정책으로 DNS·public HTTP/HTTPS·Forge Pod 포트만 허용합니다.
 

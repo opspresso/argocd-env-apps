@@ -119,9 +119,6 @@ app:
       - namespaceSelector:
           matchLabels:
             kubernetes.io/metadata.name: addon-prometheus
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: addon-alloy
       namespaces:
       - agent-studio
     ingress:
