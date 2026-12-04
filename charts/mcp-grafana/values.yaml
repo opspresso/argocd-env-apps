@@ -16,6 +16,11 @@ app:
   image:
     repository: grafana/mcp-grafana
 
+  # The upstream image's user. The app chart's container default sets runAsNonRoot, which the kubelet can enforce only with
+  # numeric IDs: these are the IDs the running container reports (Pod status containerStatuses[].user).
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 999
   # `--address 0.0.0.0:8000` is load-bearing. The default is localhost:8000,
   # which binds inside the pod's own namespace only — the Service would resolve,
   # connect, and hang forever on a listener no other pod can reach.

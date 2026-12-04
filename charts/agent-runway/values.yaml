@@ -3,6 +3,11 @@ app:
   image:
     repository: 396608815058.dkr.ecr.ap-northeast-2.amazonaws.com/agent-runway
     tag: latest
+  # The image's USER is the name app (alpine adduser -S). The app chart's container default sets runAsNonRoot, which the kubelet can enforce only with
+  # numeric IDs: these are the IDs the running container reports (Pod status containerStatuses[].user).
+  securityContext:
+    runAsUser: 100
+    runAsGroup: 101
   resources:
     requests:
       cpu: 10m

@@ -20,6 +20,11 @@ app:
   image:
     repository: quay.io/argoprojlabs/mcp-for-argocd
 
+  # The upstream image's user. The app chart's container default sets runAsNonRoot, which the kubelet can enforce only with
+  # numeric IDs: these are the IDs the running container reports (Pod status containerStatuses[].user).
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
   # `--stateless` is what lets this chart skip mcp-grafana's destinationRule.
   # The default keeps streamable-http sessions in the pod's memory, pinning
   # every request of a session to the pod that created it; stateless returns no

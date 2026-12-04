@@ -16,6 +16,11 @@ app:
   image:
     repository: quay.io/containers/kubernetes_mcp_server
 
+  # The upstream image's user. The app chart's container default sets runAsNonRoot, which the kubelet can enforce only with
+  # numeric IDs: these are the IDs the running container reports (Pod status containerStatuses[].user).
+  securityContext:
+    runAsUser: 65532
+    runAsGroup: 0
   # No auth, like every MCP server here: nothing routes to this Service from
   # outside, and the NetworkPolicy below admits only Agent Studio.
   #

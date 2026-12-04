@@ -10,6 +10,11 @@ app:
   image:
     repository: public.ecr.aws/awslabs-mcp/awslabs/cloudwatch-mcp-server
 
+  # The upstream image's user. The app chart's container default sets runAsNonRoot, which the kubelet can enforce only with
+  # numeric IDs: these are the IDs the running container reports (Pod status containerStatuses[].user).
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 999
   # Upstream starts the same FastMCP object with stdio and exposes no transport
   # flag. Importing that object and selecting streamable-http keeps the upstream
   # tools unchanged while making it reachable through the in-cluster Service.

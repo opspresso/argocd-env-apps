@@ -96,6 +96,13 @@ main app 의 ExternalSecret 을 읽는 worker 는 `overrides` 에 같은 annotat
 - 자체 SemVer 를 쓴다 (`v1.3.0`). upstream chart 버전을 그대로 쓰는 addons 저장소와 다르다.
 - 애플리케이션 chart 는 `opspresso/helm-charts` 의 `app` chart 를 dependency 로 쓴다.
   `app` chart 버전을 올릴 때 wrapper `version` 도 함께 올린다.
+- `app` chart 3.x는 컨테이너에 `runAsNonRoot`를 기본으로 적용한다. kubelet은 이름으로 된 이미지 USER(`app`, `node`)를
+  검사할 수 없으므로, wrapper는 `app.securityContext.runAsUser`·`runAsGroup`에 실행 중 컨테이너가 보고하는 숫자
+  ID(Pod status `containerStatuses[].user.linux`)를 둔다. `app.workloads`의 worker는 app 값이 아니라 chart 기본값에서
+  시작하므로, 같은 이미지의 worker는 `overrides`에서 `.Values.securityContext`를 복사한다. 다른 이미지를 쓰는 Job은
+  자신의 `securityContext`·`podSecurityContext`를 둔다. `scripts/workload_policy.py`는 숫자 `runAsUser` 없이
+  `runAsNonRoot`를 적용하는 컨테이너를 거부한다. root로 실행해야 하는 이미지는 `runAsNonRoot: false`로 끈다.
+  `null`은 wrapper `values.yaml`에서 subchart 기본값을 지우지 못한다.
 - wrapper에는 `templates/`를 두지 않는다. `app` → `cronjob` → `raw` 순서로 선택하며,
   필요한 공통 기능은 `helm-charts`에서 확장한다. PostgreSQL은 공식 또는 주요
   배포처의 전용 차트를 사용한다. 자주 쓰는 리소스는 `app` chart 기능으로 만든다.

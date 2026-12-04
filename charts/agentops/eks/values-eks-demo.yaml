@@ -117,6 +117,8 @@ app:
       replicaCount: 2
       overrides: |
         image: {{ toYaml .Values.image | nindent 2 }}
+        # Same image, so the same numeric user: a worker starts from the chart defaults, not from the app values.
+        securityContext: {{ toYaml .Values.securityContext | nindent 2 }}
       service:
         enabled: true
         name: http
