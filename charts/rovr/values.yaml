@@ -170,6 +170,10 @@ app:
       image: pgvector/pgvector:0.8.6-pg18-trixie
       imagePullSecrets: []
       containerName: bootstrap
+      # The PostgreSQL image runs as root, unlike rovr: without these, the Job would take rovr's Pod and container
+      # security contexts (UID 65532, read-only root file system), which this image has not been checked against.
+      podSecurityContext: {}
+      securityContext: {}
       resources:
         requests:
           cpu: 50m

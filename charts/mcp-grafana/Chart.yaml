@@ -2,10 +2,10 @@ apiVersion: v2
 name: mcp-grafana
 description: Grafana MCP server Agent Studio calls — cluster-internal, read-only
 type: application
-version: v1.8.0
+version: v1.9.0
 appVersion: v1.0.0
 
 dependencies:
   - repository: https://opspresso.github.io/helm-charts
     name: app
-    version: "v2.5.0"
+    version: "3.0.0"

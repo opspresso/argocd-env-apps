@@ -3,6 +3,11 @@ app:
   image:
     repository: 396608815058.dkr.ecr.ap-northeast-2.amazonaws.com/agent-memory
     tag: latest
+  # The image's USER is the name node. The app chart's container default sets runAsNonRoot, which the kubelet can enforce only with
+  # numeric IDs: these are the IDs the running container reports (Pod status containerStatuses[].user).
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
   # The limit covers a measured 530Mi peak under concurrent recalls; working set
   # p95 is 207Mi (7 days to 2026-11-10).
   resources:
