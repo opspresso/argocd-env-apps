@@ -28,7 +28,7 @@ postgresql:
   primary:
 {% if core_tier | default(false) %}
     # Every Agent service shares this database. It runs only on the on-demand core nodes
-    # (terraform-env-demo 51-core-node-pool.tf); its EBS volume picks the AZ.
+    # (terraform-env-demo 51-core.tf); its EBS volume picks the AZ.
     tolerations:
       - key: opspresso.com/tier
         operator: Equal

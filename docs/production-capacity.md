@@ -1,11 +1,19 @@
 # 서비스 용량과 DB 연결 예산
 
-운영 클러스터는 EKS `eks-demo`(Auto Mode, phase `prod`)입니다. 기준 NodePool은 Graviton arm64 `m7g.xlarge` 2대이고,
-동적 NodePool `general`과 `workspaces`가 추가 용량을 만듭니다. 실제 사용량은 배포 때 다시 확인합니다.
+운영 클러스터는 EKS `eks-demo`(Auto Mode, phase `prod`)입니다. 노드는 두 종류입니다.
+
+- core: on-demand NodePool `core-2c`의 Graviton arm64 노드 1대(`m7g.large`, `ap-northeast-2c`)입니다.
+  terraform-env-demo `demo/6-eks-node/51-core.tf`가 `core_zones`의 AZ마다 1대를 만들고, eks-demo는 비용을 위해 한 AZ만 둡니다.
+  taint `opspresso.com/tier=core`가 있어 toleration이 있는 Pod만 올라갑니다.
+- Spot: 동적 NodePool `general`이 나머지 Pod와 추가 용량을 만듭니다. Forge·rovr Sandbox, Delivery build, GitHub runner는
+  전용 NodePool(`workspaces`, `rovr-sandboxes`, `delivery-*`, `gha-runners`)을 씁니다.
+
+실제 사용량은 배포 때 다시 확인합니다.
 
 ## EKS 워크로드
 
-requests는 `eks-demo`에서 측정한 7일 working set p95(2026-11-10 기준)에 여유를 더한 값입니다. memory limit은 48 동시 요청 부하
+requests는 `eks-demo`에서 측정한 7일 working set p95(2026-11-10 기준)에 여유를 더한 값입니다. 아래 표는 Git 렌더 값이며
+eks-demo의 live Deployment·StatefulSet·HPA와 같습니다(2026-12-04 확인). memory limit은 48 동시 요청 부하
 시험 peak(Studio 1.1Gi, Memory 530Mi, Models 400Mi, Knowledge 230Mi, Forge 185Mi)보다 크게 둡니다.
 Models의 400Mi는 v0.1.10의 요청 signal 누수 수정 전에 측정한 값입니다. 수정 후 같은 부하를 반복했을 때 working set은
 54~79Mi에서 늘지 않았고 재시작은 없었습니다. Models limit 1Gi는 이 값보다 크므로 유지합니다.
@@ -14,20 +22,31 @@ CPU HPA를 쓰는 Studio·Memory는 70% 목표가 의미 있도록 CPU request�
 | 워크로드 | requests CPU / memory | memory limit | 확장 |
 | --- | --- | --- | --- |
 | Studio web | 50m / 384Mi | 2Gi | 2~6, active Agent 실행 8/Pod·app CPU 70% |
+| Studio schedule ticker | 10m / 16Mi | 32Mi | 1 |
 | Memory web | 50m / 256Mi | 1Gi | 2~6, app CPU 70% |
 | Knowledge web | 25m / 224Mi | 1Gi | 2, app CPU 70% |
-| Knowledge queue worker | 25m / 256Mi | 2Gi | 1, web과 분리 |
-| Forge controller/gateway/worker | 25m / 448Mi | 1Gi | 2, app CPU 70% |
+| Knowledge queue worker | 25m / 160Mi | 2Gi | 1, web과 분리 |
+| Forge controller/gateway/worker | 20m / 256Mi | 1Gi | 2, app CPU 70% |
 | Models | 10m / 160Mi | 1Gi | 2, app CPU 70% |
 | Runway | 10m / 128Mi | 512Mi | 2 |
 | Documents | 100m / 256Mi | 1Gi | 초기 배포값. 2~3, app CPU 70% |
-| PostgreSQL | 50m / 768Mi | 2Gi | 단일 StatefulSet, 550 connections |
-| Runway pool PostgreSQL | 25m / 128Mi | 512Mi | 단일 StatefulSet |
+| AgentOps console | 10m / 160Mi | 768Mi | 2 |
+| AgentOps Identity | 10m / 160Mi | 512Mi | 고정 2, HPA 없음 |
+| rovr | 10m / 64Mi | 512Mi | 고정 2, HPA 없음 |
+| PostgreSQL | 40m / 832Mi (CPU limit 2) | 2Gi | 단일 StatefulSet, 550 connections |
+| Runway pool PostgreSQL | 15m / 80Mi | 512Mi | 단일 StatefulSet |
 | Forge Sandbox | 1 / 2Gi | 2Gi | namespace에서 최대 Pod32·Job32 |
 
 Studio의 active execution metric은 Studio Agent 실행을 나타냅니다. native 모델 요청은
 Forge가 별도 집계합니다. Istio sidecar CPU는 앱 CPU에 합산하지 않습니다.
 노드 수 계산은 sidecar·DaemonSet·rolling surge와 가장 큰 노드 한 대 손실까지 포함해야 합니다.
+
+core 노드는 1대이므로 이 노드의 손실이 가장 큰 단일 장애입니다. 플랫폼 PostgreSQL(`agent-studio/postgres-0`)과
+Runway pool PostgreSQL(`delivery-pool/postgres-0`)은 core를 required affinity로 요구합니다. 노드를 잃으면 static NodePool이
+새 노드를 만들 때까지 두 DB가 멈추고, DB를 쓰는 모든 Agent 서비스 요청과 Runway 리소스 작업이 실패합니다.
+복제본이 둘인 서비스는 core를 preferred affinity로 원하고 zone·노드 spread를 둡니다. 둘째 복제본이 Spot 노드에 있으면 그
+복제본이 계속 응답합니다. 이 규칙은 soft라서 두 복제본이 같은 노드에 놓일 수 있습니다. 노드를 잃은 뒤에는
+`kubectl get pods -A -o wide`로 복제본 위치를 확인합니다.
 낮은 유휴 CPU만으로 production 기준 노드를 줄이지 않습니다. 2026-11-10의 실행 중 Pod 전체 requests는
 addons·sidecar를 포함해 약 3.5 vCPU·21.5Gi입니다(Sandbox·tenant 앱 제외). 가장 큰 항목은 GitLab 5.8Gi, Argo CD 3.3Gi,
 Prometheus 2.9Gi입니다. 노드 수를 바꿀 때는 이 합계와 노드 한 대 손실을 함께 계산합니다.
@@ -75,7 +94,8 @@ batch4가 local admission 슬롯을 모두 점유할 수 있으므로 총량·ba
 EKS에서 두 세대와 운영 여유를 제외한 추가 용량은 연결 24개입니다.
 
 `test_production_capacity.py`는 선언된 서비스의 실제 렌더에서 HPA·worker replica·pool 값을 읽습니다.
-maintenance 상태에서도 재개 후 최대치를 검사하며, Runway와 Knowledge worker의 설정 증가가 DB 예산을 초과하면 실패합니다.
+템플릿이 읽는 모든 `<service>_maintenance`를 켠 상태에서도 재개 후 최대치를 검사하며, Runway와 Knowledge worker의 설정 증가가
+DB 예산을 초과하면 실패합니다.
 총합 숫자와의 일치 대신 실제 PostgreSQL 한도와 운영 여유를 비교합니다.
 
 환경 변수로 정하지 않는 보조 pool의 근거는 각 서비스 원본입니다. 이 구조가 바뀌면 표와 검사를 함께 갱신합니다.

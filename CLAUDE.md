@@ -56,7 +56,7 @@ charts/<project>/
 클러스터별로 덮어쓸 값이 없는 chart 도 템플릿을 둔다. ApplicationSet 의 `valueFiles` 에 적힌
 파일이 없으면 Argo CD 가 sync 에 실패하기 때문이다.
 
-`values-<phase>.yaml` 은 배포마다 `yaml.safe_dump` 로 통째로 재작성된다 (`scripts/chart.py:135`).
+`values-<phase>.yaml` 은 배포마다 `yaml.safe_dump` 로 통째로 재작성된다 (`scripts/chart.py`의 `update_values`).
 **주석은 사라지고 키는 알파벳 순으로 재정렬된다** — 설명이 필요하면 `values.yaml` 이나
 템플릿에 적는다.
 
@@ -64,7 +64,7 @@ charts/<project>/
 `image.tag`, `configmap.data.VERSION`, `secret.data.SECRET_VERSION`,
 `env[]` 의 `VERSION`·`ENV_HASH`.
 
-`ENV_HASH` 는 **`values-<phase>.yaml` 만** 해시한 값이다 (`scripts/chart.py:157`). `values.yaml` 이나
+`ENV_HASH` 는 **`values-<phase>.yaml` 만** 해시한 값이다 (`scripts/chart.py`의 `_digest`). `values.yaml` 이나
 `<platform>/values-<cluster>.yaml` 이 바뀌어도 움직이지 않는다. 다만 pod 재시작은 이것에 의존하지
 않는다 — upstream `app` chart 가 `checksum/config`·`checksum/secret` 을 병합된 값 전체에서
 계산해 deployment 에 달아준다. `checksum/external-secrets`(app v2.3.0+)는 `externalSecrets.data`·`dataFrom`
@@ -113,7 +113,7 @@ main app 의 ExternalSecret 을 읽는 worker 는 `overrides` 에 같은 annotat
   클러스터별 값이 든 리소스는 `values-template.yaml.j2`에서 Jinja2로 채운다. Helm은 values 목록을 병합하지 않고
   뒤 파일의 목록으로 바꾸므로, 그런 리소스가 하나라도 있는 목록은 템플릿에서 통째로 만든다(postgresql·delivery-pool의
   `raw`, postgresql의 `bootstrap`, delivery-tenants, Forge·rovr의 `app.raw`).
-- Forge·rovr의 sandbox namespace 객체(Namespace·RBAC·ResourceQuota·NetworkPolicy·EFS cache)와 sandbox 설정
+- Forge·rovr의 sandbox namespace 객체(Namespace·RBAC·ResourceQuota·NetworkPolicy, rovr는 EFS cache도)와 sandbox 설정
   ConfigMap 값은 `values-template.yaml.j2`가 env의 `workspace_*`·`rovr.sandbox`로 계산한다. 서비스 이름과 release
   이름(`<chart>-<cluster>`)을 literal로 쓰므로 `tests/test_workspace_kubernetes.py`·`tests/test_rovr.py`가 chart의
   Service·selector와 일치하는지 검사한다.
@@ -134,16 +134,16 @@ ApplicationSet 의 `helm.valueFiles` 순서 그대로다. 뒤가 앞을 덮는�
 - 클러스터별 Secrets Manager 경로는 템플릿의 `{{cluster}}`에서 만든다. 공통 `values.yaml`에 특정 클러스터의 경로를 기본값으로 두지 않는다.
 - `env` 는 플랫폼(`eks`, `local`)이며 렌더 출력 디렉터리이자 valueFiles 경로가 된다 (`{{env}}/values-{{cluster}}.yaml`).
   `scripts/gen_values.py`는 필수 템플릿 변수 누락, 지원하지 않는 env, cluster와 파일명 불일치를 거부한다.
-  `resources`·`autoscaling`은 YAML boolean이어야 한다.
+  `resources`·`autoscaling`과 이름이 `_maintenance`로 끝나는 모든 키는 YAML boolean이어야 한다.
 - `replicas` 와 `autoscaling` 은 애플리케이션 템플릿의 `app.replicaCount` 및
   `app.autoscaling.enabled`의 원천이다. local은 `replicas: 1`, `autoscaling: false`를 사용한다.
 - `agent_studio_maintenance`는 Agent Studio만 위한 boolean이다. `true`이면 해당 클러스터의
   앱과 ticker를 0개로 내리고 HPA를 끈다.
   다른 앱과 PostgreSQL은 건드리지 않는다. 기본값은 `false`다.
   Memory·Knowledge·Forge·Models·Runway·Documents도 각각 `agent_<service>_maintenance`로, AgentOps는 `agentops_maintenance`로 자기 프로세스만 정지한다.
-- `core_tier: true`는 중요 서비스를 terraform-env-demo `demo/6-eks-node/51-core-node-pool.tf`의 on-demand
-  `core-2a`·`core-2c` 노드(label·taint `opspresso.com/tier=core`)에 둔다. PostgreSQL(플랫폼 DB와 Runway 앱 DB `delivery-pool`)은 required affinity와
-  `karpenter.sh/do-not-disrupt`를 쓰고, Agent 서비스·worker·ticker·rovr는 preferred affinity로 기본 복제본을 core에 두며
+- `core_tier: true`는 중요 서비스를 terraform-env-demo `demo/6-eks-node/51-core.tf`의 on-demand core 노드
+  (label·taint `opspresso.com/tier=core`)에 둔다. `core_zones`의 AZ마다 1대이며 eks-demo는 `core-2c` 1대다. PostgreSQL(플랫폼 DB와 Runway 앱 DB `delivery-pool`)은 required affinity와
+  `karpenter.sh/do-not-disrupt`를 쓰고, Agent 서비스(AgentOps Identity 포함)·worker·ticker·rovr는 preferred affinity로 기본 복제본을 core에 두며
   HPA 증가분과 rollout surge는 Spot으로 넘친다. core NodePool이 없는 클러스터에서는 켜지 않는다.
 - `metrics.backend`는 `prometheus`만 허용한다. ServiceMonitor는 `prometheus`에서만 생성한다.
 - `resources` 는 workload의 requests/limits 사용 여부를 제어하는 env 원천값이다.
