@@ -173,7 +173,7 @@ raw:
           namespace: app-delivery
         source:
           repoURL: https://github.com/opspresso/argocd-env-projects.git
-          targetRevision: "8dcb4d45b2e96aa8c3276ee841807ec72725b5ca"
+          targetRevision: "a4ece22cce044ca47a00404ae48a4dbf0b05b029"
           path: charts/delivery
           helm:
             valuesObject:
