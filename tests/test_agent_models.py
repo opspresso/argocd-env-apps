@@ -29,13 +29,14 @@ def test_models_readiness_native_identity_and_consumer_network(platform):
     refs = {entry["secretKey"]: entry["remoteRef"]["key"] for entry in refs}
     assert refs == {
         "DATABASE_URL": f"/k8s/{platform}-demo/agent-platform/database-url",
+        "METRICS_BEARER_TOKEN": f"/k8s/{platform}-demo/agent-models/metrics-bearer-token",
         "AUTH_SECRET": f"/k8s/{platform}-demo/agent-models/auth-secret",
         "AES_ENCRYPTION_KEY": f"/k8s/{platform}-demo/agent-models/aes-encryption-key",
     }
     ingress = resource("agent-models", platform, "NetworkPolicy", "agent-models")["spec"]["ingress"][0]
     assert ingress["ports"] == [{"protocol": "TCP", "port": 3000}]
     peers = {peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] for peer in ingress["from"] if "namespaceSelector" in peer}
-    assert peers == {"agent-studio", "agent-memory", "agent-knowledge", "agent-forge", "istio-system"}
+    assert peers == {"agent-studio", "agent-memory", "agent-knowledge", "agent-forge", "istio-system", "addon-prometheus"}
     assert not any(doc["kind"] == "PersistentVolumeClaim" for doc in manifests("agent-models", platform))
     assert resource("agent-models", platform, "HTTPRoute", "agent-models")["spec"]["hostnames"] == ["models.agrt.dev"]
 

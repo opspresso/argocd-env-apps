@@ -35,6 +35,7 @@ def test_console_takes_tokens_from_identity_only():
     secret = resource("agentops", "eks", "ExternalSecret", "agentops-external")
     refs = {entry["secretKey"]: entry["remoteRef"]["key"] for entry in secret["spec"]["data"]}
     assert refs == {"DATABASE_URL": "/k8s/eks-demo/agent-platform/database-url",
+                    "METRICS_BEARER_TOKEN": "/k8s/eks-demo/agentops/metrics-bearer-token",
                     "IDENTITY_CLIENT_SECRET_CONSOLE": "/k8s/eks-demo/agentops-identity/client-secret-console"}
 
 
