@@ -11,6 +11,9 @@ app:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: istio-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: addon-prometheus
 {% if agent_models is defined %}
   replicaCount: {{0 if maintenance else replicas}}
   autoscaling:
@@ -38,9 +41,29 @@ app:
       MODELS_MAX_REQUEST_BYTES: '100663296'
       MODELS_MAX_STREAM_BUFFER_BYTES: '268435456'
       AWS_REGION: {{aws_region}}
+  serviceMonitor:
+    enabled: {{ (metrics is defined and metrics.backend == 'prometheus') | lower }}
+    labels:
+      release: prometheus-{{cluster}}
+    endpoints:
+    - port: http
+      path: /api/metrics
+      interval: 15s
+      authorization:
+        type: Bearer
+        credentials:
+          name: agent-models-metrics
+          key: token
+  extraExternalSecrets:
+    agent-models-metrics:
+      data:
+      - key: /k8s/{{cluster}}/agent-models/metrics-bearer-token
+        name: token
   externalSecrets:
     enabled: true
     data:
+    - key: /k8s/{{cluster}}/agent-models/metrics-bearer-token
+      name: METRICS_BEARER_TOKEN
     - key: /k8s/{{cluster}}/agent-platform/database-url
       name: DATABASE_URL
     - key: /k8s/{{cluster}}/agent-models/auth-secret

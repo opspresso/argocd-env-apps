@@ -10,6 +10,9 @@ app:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: istio-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: addon-prometheus
 
   replicaCount: 1
   autoscaling:
@@ -35,9 +38,29 @@ app:
       MODELS_MAX_REQUEST_BYTES: '100663296'
       MODELS_MAX_STREAM_BUFFER_BYTES: '268435456'
       AWS_REGION: ap-northeast-2
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: prometheus-eks-demo
+    endpoints:
+    - port: http
+      path: /api/metrics
+      interval: 15s
+      authorization:
+        type: Bearer
+        credentials:
+          name: agent-models-metrics
+          key: token
+  extraExternalSecrets:
+    agent-models-metrics:
+      data:
+      - key: /k8s/eks-demo/agent-models/metrics-bearer-token
+        name: token
   externalSecrets:
     enabled: true
     data:
+    - key: /k8s/eks-demo/agent-models/metrics-bearer-token
+      name: METRICS_BEARER_TOKEN
     - key: /k8s/eks-demo/agent-platform/database-url
       name: DATABASE_URL
     - key: /k8s/eks-demo/agent-models/auth-secret

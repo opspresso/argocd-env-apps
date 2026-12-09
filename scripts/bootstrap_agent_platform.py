@@ -71,7 +71,7 @@ def parameter_values(prefix, existing, delivery=False, rovr=False, documents=Fal
     values[f"{prefix}/agent-platform/database-url"] = (
         f"postgresql://agent_studio:{quote(postgres, safe='')}"
         "@postgres.agent-studio.svc.cluster.local:5432/agent_platform")
-    for service in ("agent-studio", "agent-memory", "agent-knowledge", "agent-forge"):
+    for service in ("agent-studio", "agent-memory", "agent-knowledge", "agent-forge", "agentops", "agentops-identity", "agent-models"):
         secret(f"{service}/metrics-bearer-token")
     for path in ("agent-studio/schedule-scan-token", "agent-memory/auth-secret",
                  "agent-knowledge/auth-secret", "agent-forge/checkpoint-secret",
@@ -86,6 +86,7 @@ def parameter_values(prefix, existing, delivery=False, rovr=False, documents=Fal
     # changes after the first sign-in.
     secret("agentops-identity/organization-id", lambda: str(uuid.uuid4()))
     if documents:
+        secret("agent-documents/metrics-bearer-token")
         password = secret("agent-documents/postgres-password")
         values[f"{prefix}/agent-documents/database-url"] = (
             f"postgresql://agent_documents:{quote(password, safe='')}"

@@ -11,6 +11,10 @@ app:
     db-bootstrap:
       enabled: true
   extraExternalSecrets:
+    agent-documents-metrics:
+      data:
+      - key: /k8s/eks-demo/agent-documents/metrics-bearer-token
+        name: token
     agent-documents-postgresql:
       namespace: agent-studio
       annotations:
@@ -73,9 +77,24 @@ app:
   podAnnotations:
     link.argocd.argoproj.io/external-link: https://documents.agrt.dev
 
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: prometheus-eks-demo
+    endpoints:
+    - port: http
+      path: /api/metrics
+      interval: 15s
+      authorization:
+        type: Bearer
+        credentials:
+          name: agent-documents-metrics
+          key: token
   externalSecrets:
     enabled: true
     data:
+    - key: /k8s/eks-demo/agent-documents/metrics-bearer-token
+      name: METRICS_BEARER_TOKEN
     - key: /k8s/eks-demo/agent-documents/database-url
       name: DATABASE_URL
   ecrPullSecret:

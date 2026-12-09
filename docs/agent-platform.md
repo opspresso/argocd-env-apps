@@ -424,7 +424,8 @@ Helm/pytest는 EKS 선언의 resource 정책, 같은 DB URL, 인증·metrics, �
 RBAC·NetworkPolicy·quota·보존 계약을 검사합니다. 실제 환경 검증은 별도입니다.
 Memory/Knowledge web은 liveness `/api/health`와 readiness `/api/ready`를 나누고, Knowledge worker는 초기화 후
 `/api/health`를 제공합니다. Forge는 liveness `/health`와 readiness `/ready`를 나눕니다.
-Knowledge/Memory `/api/metrics`와 Forge `/metrics`는 `METRICS_BEARER_TOKEN` 전용 bearer를 요구합니다.
+콘솔·Identity·Models·Documents·Knowledge·Memory의 `/api/metrics`와 Forge `/metrics`는 `METRICS_BEARER_TOKEN` 전용 bearer를 요구합니다.
+콘솔·Identity·Models·Documents의 수집기는 각 서비스의 `<서비스>-metrics` Secret에서 전용 토큰을 읽습니다.
 Forge는 `agent-forge/metrics-bearer-token`을 `METRICS_BEARER_TOKEN`으로 받습니다. 이 값을 지원하지 않는
 Forge image는 Studio가 발급한 `workspace:read` token만 받으므로 EKS ServiceMonitor의 metrics 수집이 실패합니다.
 health 성공만으로 원본 storage·provider·작업 성공을 판정하지 않습니다.
