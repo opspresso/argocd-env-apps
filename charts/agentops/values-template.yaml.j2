@@ -16,6 +16,9 @@ app:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: istio-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: addon-prometheus
       namespaces: [agent-studio, agent-models, agent-memory, agent-knowledge, agent-forge, agent-runway, agent-documents]
 {% if agentops is defined %}
   replicaCount: {{0 if maintenance else replicas}}
@@ -63,9 +66,24 @@ app:
 {% if agent_runway is defined and agent_runway.connected | default(false) %}
       RUNWAY_API_URL: https://{{agent_runway.hostname}}
 {% endif %}
+  serviceMonitor:
+    enabled: {{ (metrics is defined and metrics.backend == 'prometheus') | lower }}
+    labels:
+      release: prometheus-{{cluster}}
+    endpoints:
+    - port: http
+      path: /api/metrics
+      interval: 15s
+      authorization:
+        type: Bearer
+        credentials:
+          name: agentops-metrics
+          key: token
   externalSecrets:
     enabled: true
     data:
+    - key: /k8s/{{cluster}}/agentops/metrics-bearer-token
+      name: METRICS_BEARER_TOKEN
     - key: /k8s/{{cluster}}/agent-platform/database-url
       name: DATABASE_URL
     # The console's client secret at AgentOps Identity (client console). The console signs and seals nothing.
@@ -126,6 +144,19 @@ app:
         image: {{ '{{' }} toYaml .Values.image | nindent 2 {{ '}}' }}
         # Same image, so the same numeric user: a worker starts from the chart defaults, not from the app values.
         securityContext: {{ '{{' }} toYaml .Values.securityContext | nindent 2 {{ '}}' }}
+      serviceMonitor:
+        enabled: {{ (metrics is defined and metrics.backend == 'prometheus') | lower }}
+        labels:
+          release: prometheus-{{cluster}}
+        endpoints:
+        - port: http
+          path: /api/metrics
+          interval: 15s
+          authorization:
+            type: Bearer
+            credentials:
+              name: agentops-identity-metrics
+              key: token
       service:
         enabled: true
         name: http
@@ -224,6 +255,8 @@ app:
           kind: ClusterSecretStore
           name: secrets-manager
         data:
+        - key: /k8s/{{cluster}}/agentops-identity/metrics-bearer-token
+          name: METRICS_BEARER_TOKEN
         - key: /k8s/{{cluster}}/agent-platform/database-url
           name: DATABASE_URL
         - key: /k8s/{{cluster}}/agentops-identity/auth-secret
@@ -248,6 +281,14 @@ app:
   # The PreSync ExternalSecret (wave -1) gives the Jobs the database address before the release's own Secrets exist,
   # so a first install migrates too.
   extraExternalSecrets:
+    agentops-identity-metrics:
+      data:
+      - key: /k8s/{{cluster}}/agentops-identity/metrics-bearer-token
+        name: token
+    agentops-metrics:
+      data:
+      - key: /k8s/{{cluster}}/agentops/metrics-bearer-token
+        name: token
     agentops-migration:
       annotations:
         argocd.argoproj.io/hook: PreSync

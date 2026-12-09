@@ -13,4 +13,7 @@ app:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: istio-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: addon-prometheus
       namespaces: [agent-studio, agent-models, agent-memory, agent-knowledge, agent-forge, agent-runway, agent-documents]
