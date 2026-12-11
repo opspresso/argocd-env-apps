@@ -149,9 +149,11 @@ rovr:
 # for it (terraform-env-demo 3-alb issues the wildcard certificate).
 app_delivery:
   enabled: true
-  # Pin workflows to the delivery chart that accepts the ChartRelease group runway.agentops.clush.net of Agent Runway
-  # v0.94.0 and later (argocd-env-projects #97).
-  revision: ad9fc768a527e64b259b44b7089ca7f64a69b33b
+  # Pin workflows to a verified delivery chart. This revision accepts the ChartRelease group runway.agentops.clush.net
+  # of Agent Runway v0.94.0 and later (argocd-env-projects #97), accepts plain and base64 parameters and refuses
+  # braces at admission (#107), removes Workflows that end in phase Error after a day (#112), and fails the deploy
+  # step on a render error instead of committing an empty app.yaml (#113).
+  revision: 226feaceb426635eee12f17e0617602f97694d84
   nexus:
     host: nexus.demo.opsp.dev
     image_repository: runway-images
