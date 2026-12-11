@@ -168,6 +168,9 @@ curl -sL -X POST \
 
 `--dry-run` 은 파일만 갱신하고 git·GitHub 은 건드리지 않는다.
 실제 배포는 미커밋 변경·미추적 파일·미푸시 커밋이 없는 `main` checkout에서 실행한다.
+`GITHUB_TOKEN`은 GitHub API를 부르는 경로에만 필요하다. 그 경로는 prod PR 생성과 fan-out dispatch다.
+`main`에 바로 push하는 배포는 token 없이 실행하며, origin에 push할 수 있는 git 자격 증명(예: SSH deploy key)만 쓴다.
+prod PR 배포에서 token이 없으면 파일과 git을 바꾸기 전에 실패한다.
 배포 커밋에는 대상 `values-<phase>.yaml`과 `versions-<phase>.json`만 포함한다.
 
 ```bash

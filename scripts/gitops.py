@@ -216,7 +216,10 @@ def cmd_deploy(cfg, dry_run=False):
         log("dry-run: left the working tree uncommitted")
         return 0
 
-    cfg.require_token()
+    if needs_pr:
+        # Only the pull request path calls the GitHub API (gh). A direct push needs
+        # nothing but push access to origin, for example an SSH deploy key.
+        cfg.require_token()
     _prepare_main()
     _git_config()
 

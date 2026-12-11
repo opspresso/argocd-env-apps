@@ -183,6 +183,7 @@ payload 필드와 curl 예시는 [README](README.md#gitops) 참고.
 - 배포는 `values-<phase>.yaml` + `versions-<phase>.json` 을 갱신하고 `nalbam-bot` 으로 커밋한다.
 - 대상 container가 없거나 버전 필드가 없으면 이력을 쓰기 전에 실패한다.
 - 실제 배포는 깨끗한 `main` checkout과 미푸시 커밋이 없는 상태를 요구한다.
+- `GITHUB_TOKEN`은 prod PR 생성(`gh`)과 fan-out dispatch에만 필요하다. 직접 push는 origin의 git 자격 증명만 쓴다.
 - 같은 버전을 다시 배포하면 파일이 바뀌지 않아 커밋 없이 끝난다 (idempotent).
   같은 버전의 `approved` 재전송도 기존 승인 시각을 유지한다.
 - prod 브랜치만 있고 PR이 없으면 PR 생성을 재개한다. 기존 PR은 중복 생성하거나 다시 열지 않는다.
