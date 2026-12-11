@@ -200,6 +200,32 @@ class TestDeploy:
         assert values["app"]["image"]["tag"] == cfg.version
         assert github["calls"] == []
 
+    @pytest.mark.parametrize("phase,auto_merge", [("alpha", ""), ("prod", "true")])
+    def test_direct_push_needs_no_github_token(self, deployment_repo, phase, auto_merge):
+        root, git, github = deployment_repo
+        cfg = gitops.Config(env(TG_PHASE=phase, TG_AUTO_MERGE=auto_merge, GITHUB_TOKEN=""), str(root))
+
+        assert gitops.cmd_deploy(cfg) == 0
+
+        values = yaml.safe_load(git("show", f"origin/main:charts/demo-app/values-{phase}.yaml"))
+        assert values["app"]["image"]["tag"] == cfg.version
+        assert github["calls"] == []
+
+    @pytest.mark.parametrize("auto_merge", ["", "false"])
+    def test_prod_pull_request_fails_without_github_token_before_any_change(self, deployment_repo, auto_merge):
+        root, git, github = deployment_repo
+        before = git("rev-parse", "origin/main")
+        cfg = gitops.Config(env(TG_PHASE="prod", TG_AUTO_MERGE=auto_merge, GITHUB_TOKEN=""), str(root))
+
+        with pytest.raises(gitops.ConfigError, match="GITHUB_TOKEN is not set"):
+            gitops.cmd_deploy(cfg)
+
+        assert git("rev-parse", "origin/main") == before
+        assert git("ls-remote", "--heads", "origin", "demo-app-prod-v1.2.3") == ""
+        assert git("status", "--porcelain") == ""
+        assert not (root / "charts/demo-app/versions-prod.json").exists()
+        assert github["calls"] == []
+
     @pytest.mark.parametrize("auto_merge", ["", "false"])
     def test_prod_creates_a_pr_without_changing_main(self, deployment_repo, auto_merge):
         root, git, github = deployment_repo
