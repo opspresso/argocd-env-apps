@@ -88,8 +88,8 @@ def test_metrics_auth_and_dependency_independent_liveness(chart, platform):
     assert service["spec"]["selector"].items() <= deployment["spec"]["template"]["metadata"]["labels"].items()
     container = deployment["spec"]["template"]["spec"]["containers"][0]
     forge = chart == "agent-forge"
-    assert container["readinessProbe"]["httpGet"]["path"] == ("/ready" if forge else "/api/ready")
-    assert container["livenessProbe"]["httpGet"]["path"] == ("/health" if forge else "/api/health")
+    assert container["readinessProbe"]["httpGet"]["path"] == "/api/ready"
+    assert container["livenessProbe"]["httpGet"]["path"] == "/api/health"
     assert container["startupProbe"]["httpGet"] == container["livenessProbe"]["httpGet"]
     secret_name, secret_key = ("agent-forge-metrics", "token") if forge else (f"{chart}-external", "METRICS_BEARER_TOKEN")
     secret = resource(chart, platform, "ExternalSecret", secret_name)
@@ -101,6 +101,7 @@ def test_metrics_auth_and_dependency_independent_liveness(chart, platform):
         assert {entry["secretKey"]: entry["remoteRef"]["key"] for entry in app}["METRICS_BEARER_TOKEN"] == refs[secret_key]
     if platform == "eks":
         monitor = resource(chart, platform, "ServiceMonitor", chart)["spec"]
+        assert monitor["endpoints"][0]["path"] == "/api/metrics"
         assert monitor["endpoints"][0]["authorization"]["credentials"] == {"name": secret_name, "key": secret_key}
         assert monitor["selector"]["matchLabels"].items() <= service["metadata"]["labels"].items()
     else:
@@ -294,5 +295,6 @@ def test_studio_metrics_require_the_shared_bearer(platform):
     assert "MEMORY_ORGANIZATION_ID" not in refs and "KNOWLEDGE_ORGANIZATION_ID" not in refs
     if platform == "eks":
         monitor = resource("agent-studio", platform, "ServiceMonitor", "agent-studio")["spec"]
+        assert monitor["endpoints"][0]["path"] == "/api/metrics"
         assert monitor["endpoints"][0]["authorization"]["credentials"] == {
             "name": "agent-studio-external", "key": "METRICS_BEARER_TOKEN"}

@@ -83,7 +83,7 @@ app:
     enabled: false
     endpoints:
     - interval: 15s
-      path: /metrics
+      path: /api/metrics
       port: http
       authorization:
         type: Bearer

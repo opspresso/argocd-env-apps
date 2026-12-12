@@ -37,21 +37,21 @@ app:
   readinessProbe:
     failureThreshold: 3
     httpGet:
-      path: /ready
+      path: /api/ready
       port: 3000
     initialDelaySeconds: 5
     timeoutSeconds: 6
     periodSeconds: 10
   livenessProbe:
     httpGet:
-      path: /health
+      path: /api/health
       port: 3000
     timeoutSeconds: 2
     initialDelaySeconds: 10
     periodSeconds: 10
   startupProbe:
     httpGet:
-      path: /health
+      path: /api/health
       port: 3000
     timeoutSeconds: 2
     periodSeconds: 5
@@ -93,7 +93,7 @@ app:
     enabled: true
     endpoints:
     - interval: 15s
-      path: /metrics
+      path: /api/metrics
       port: http
       authorization:
         type: Bearer

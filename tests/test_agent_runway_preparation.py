@@ -87,7 +87,7 @@ def test_prometheus_scrapes_runway_metrics_with_the_app_bearer_token():
     assert monitor["metadata"]["labels"]["release"] == "prometheus-eks-demo"
     endpoint, = monitor["spec"]["endpoints"]
     service = resource("agent-runway", "eks", "Service", "agent-runway")["spec"]
-    assert endpoint["path"] == "/metrics"
+    assert endpoint["path"] == "/api/metrics"
     assert endpoint["port"] in {port["name"] for port in service["ports"]}
     credentials = endpoint["authorization"]["credentials"]
     token = resource("agent-runway", "eks", "ExternalSecret", credentials["name"])["spec"]
