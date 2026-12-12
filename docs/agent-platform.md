@@ -28,7 +28,7 @@
 → 각 앱의 HTTPRoute 순서로 전달됩니다.
 
 모든 Agent 앱은 `.agrt.dev` 호스트 하나만 사용합니다. `AUTH_BASE_URL`(Studio는 `PUBLIC_BASE_URL`)과
-HTTPRoute는 같은 호스트를 가리킵니다. Memory는 `AUTH_ALLOWED_HOSTS`도 같은 호스트로 렌더합니다.
+HTTPRoute는 같은 호스트를 가리킵니다.
 프록시는 원래 `Host`를 전달해야 합니다.
 
 ## 로그인과 모델 연결
