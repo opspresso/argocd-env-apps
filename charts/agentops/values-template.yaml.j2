@@ -44,6 +44,11 @@ app:
       # The console's own origin: sign-in callback /api/auth/callback, Origin check and absolute links. Every service's
       # CONSOLE_BASE_URL is this origin.
       AUTH_BASE_URL: https://{{agentops.hostname}}
+      # Proxies in front of the console that append to X-Forwarded-For: the AWS load balancer appends the browser's
+      # address, then the Istio ingress gateway (argocd-env-addons charts/istio, numTrustedProxies 1) appends the load
+      # balancer's. The console reads the browser's address 2 entries from the right; with 1 it would read a load
+      # balancer node, and every person would share its limits.
+      TRUSTED_PROXIES: '2'
       # AgentOps Identity (workload identity below): the console exchanges the session cookie there for 60-second tokens.
       IDENTITY_URL: http://agentops-identity:3000/identity
       # Service addresses. AgentOps calls Documents at its in-cluster address and every other service at its public host
