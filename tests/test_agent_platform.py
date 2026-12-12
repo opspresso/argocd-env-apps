@@ -74,11 +74,10 @@ def test_authentication_hosts_match_public_routes(chart, platform):
     if chart == "agent-forge":
         # Forge has no browser sign-in since v0.55.0 and refuses every request with an Origin header.
         assert "ALLOWED_ORIGINS" not in config
-    elif chart == "agent-knowledge":
-        # Knowledge has no browser sign-in since v0.57.0, so it reads no host list or proxy ranges.
-        assert "AUTH_ALLOWED_HOSTS" not in config and "TRUSTED_PROXY_CIDRS" not in config
     else:
-        assert config["AUTH_ALLOWED_HOSTS"] == hostname
+        # Knowledge has no browser sign-in since v0.57.0, and Memory no installer since v0.118.0, so neither reads a host
+        # list or proxy ranges.
+        assert "AUTH_ALLOWED_HOSTS" not in config and "TRUSTED_PROXY_CIDRS" not in config
 
 
 @pytest.mark.parametrize("platform", ["eks"])

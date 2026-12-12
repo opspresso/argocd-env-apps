@@ -23,7 +23,6 @@ app:
       # AgentOps Identity signs every token this service accepts (agent-platform docs/OIDC_IDENTITY.md).
       IDENTITY_ISSUER: https://{{agentops.hostname}}/identity
       IDENTITY_URL: http://agentops-identity.agentops.svc.cluster.local:3000/identity
-      AUTH_ALLOWED_HOSTS: '{{allowed_hosts | join(",")}}'
       # Agent Models owns providers and credentials. Model roles, scores, timeouts, language, dreaming and AI limits
       # are Memory settings that administrators change in the AgentOps console (agent-memory docs/OPERATIONS.md).
       MODELS_URL: http://agent-models.agent-models.svc.cluster.local:3000
