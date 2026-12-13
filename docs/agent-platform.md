@@ -409,7 +409,7 @@ run_once() { ns=$1; image=$2; shift 2
    Knowledge 원본 upload→전사/회의록과 Forge 실행→로그→취소를 Studio MCP 호출로 확인합니다.
    ```bash
    kubectl -n agent-studio get deploy
-   curl -fsS https://knowledge.agrt.dev/api/health && curl -fsS https://forge.agrt.dev/health
+   curl -fsS https://knowledge.agrt.dev/api/health && curl -fsS https://forge.agrt.dev/api/health
    ```
 
 ## 검증
@@ -424,8 +424,18 @@ Helm/pytest는 EKS 선언의 resource 정책, 같은 DB URL, 인증·metrics, �
 RBAC·NetworkPolicy·quota·보존 계약을 검사합니다. 실제 환경 검증은 별도입니다.
 콘솔·Identity와 일곱 서비스의 웹 프로세스는 startup과 liveness에 `/api/health`, readiness에 `/api/ready`를 사용합니다.
 Knowledge worker는 초기화 후 `/api/health`를 제공합니다. 서비스 지표 경로는 `/api/metrics`이며 수집기는 `METRICS_BEARER_TOKEN`에 대응하는 전용 bearer를 보냅니다.
-Forge는 v0.85.0부터, Runway는 v0.110.0부터 표준 지표 경로를 지원합니다. Forge의 표준 probe도 v0.85.0부터 지원합니다.
-이전 이미지로 되돌려야 하면 먼저 Forge의 probe를 `/health`와 `/ready`로, 해당 서비스의 수집 경로를 `/metrics`로 복원한 뒤 준비 상태와 수집 결과를 확인합니다.
+Forge와 Runway에는 루트 지표 주소가 없습니다. 하위 경로 설치에서도 기본 주소 뒤에 `/api/metrics`를 붙입니다.
+
+경로가 변경되는 릴리즈는 호출자와 처리 서비스의 이미지 버전을 같은 GitOps 변경에 넣습니다. 전환 중에는 새 모델 실행과 환경 값 요청을 피하고 모든 Deployment가 준비된 후 다음 연동을 확인합니다.
+
+| 호출자 | 확인할 대상 |
+| --- | --- |
+| 콘솔 | `/api/settings/runtime`과 Studio의 `/api/gw/studio/api/settings/runtime`에서 관리자 설정 조회 |
+| Memory·Knowledge·Forge | Models `/api/inference/v1/models`에서 허용한 모델 조회 |
+| Studio | Models `/api/mcp`에서 `models_list` 호출 |
+| Forge | Sandbox의 `/api/inference/v1/*` 호출과 Runway `POST /api/materializations` 연동 |
+
+문제가 생기면 함께 전환한 서비스와 Forge Sandbox를 같은 이전 배포 조합으로 되돌립니다. 직전 버전도 표준 probe와 지표 주소를 사용합니다. 응답이 끊긴 실행은 영수증을 확인한 뒤 재요청 여부를 결정합니다.
 health 성공만으로 원본 storage·provider·작업 성공을 판정하지 않습니다.
 
 DB 용량과 롤링 배포 연결 예산은 [용량 운영](production-capacity.md)을 따릅니다.
